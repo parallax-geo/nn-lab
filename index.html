@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Understanding neural networks</title>
+<meta name="claude:search" content="An interactive deep learning lab built around one taxi fare example. Separate pages for normal programming, traditional machine learning and deep learning, then a straight line fare = m × km + c, how wrong a line is, nudging downhill, a step-by-step learning example, one neuron, the bend (ReLU), yes-or-no answers and a tiny network trained by hand. Dark theme with a sidebar. Works offline.">
+<style>
+:root{color-scheme:light;
+--bg:#F6F7F9;--side:#FFFFFF;--card:#FFFFFF;--card2:#F1F3F6;--line:#E2E5EA;--grid:#ECEEF2;
+--ink:#161A22;--soft:#5A6372;
+--yellow:#F5C02E;--amber:#8A6100;--yt:#FFF4CF;--yb:#E8C766;
+--blue:#2563D9;--bt:#E6EEFC;--bb:#B9CDF3;
+--coral:#D04A2E;--ct:#FCE6E0;--cb:#F0B9AA;
+--green:#1E8E5A;--gt:#DDF3E8;--gb:#A9DDC2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow-y:auto;padding:24px 14px}
+.brand{padding:0 10px 8px}
+aside .brand a.home{display:block;padding:0;min-height:0;font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:6px}
+aside .brand a.home:hover{text-decoration:underline;background:none}
+.brand span{color:var(--soft);font-size:14px}
+#menu{display:none}
+.part{color:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin:20px 10px 6px;font-weight:700}
+aside a{display:flex;gap:10px;align-items:center;color:var(--ink);text-decoration:none;padding:8px 10px;border-radius:10px;font-size:15px;min-height:42px;line-height:1.3}
+aside a i{font-style:normal;width:24px;height:24px;border-radius:12px;display:grid;place-items:center;background:var(--card2);color:var(--soft);font-size:12px;font-weight:700;flex:none}
+aside a:hover{background:var(--card)}
+aside a[aria-current=page]{background:var(--card2)}
+aside a[aria-current=page] i{background:var(--yellow);color:#1A1500}
+main{padding:40px clamp(16px,4vw,56px) 48px;width:100%;max-width:1200px}
+@media(max-width:900px){
+  body{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:14px}
+  .brand{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0}
+  #menu{display:inline-flex}
+  aside nav{display:none}aside.open nav{display:block}
+}
+section[hidden]{display:none}
+.kicker{color:var(--amber);font-size:14px;font-weight:700;margin:0 0 6px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.12;margin:0 0 12px;letter-spacing:-.02em}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 10px}
+.intro{color:var(--soft);font-size:18px;max-width:70ch;margin:0 0 26px}
+.intro b{color:var(--ink);font-weight:600}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.stack>*+*{margin-top:16px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.grid.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:1050px){.grid,.grid.even{grid-template-columns:minmax(0,1fr)}}
+.note{background:var(--card2);border-radius:14px;padding:16px 20px;margin-top:18px;color:var(--soft);max-width:none}
+.note b{color:var(--ink);font-weight:600}
+.archflow{display:flex;flex-direction:column;align-items:center;gap:2px}
+.archflow>div{width:min(320px,100%);text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.archflow>div.d{background:var(--bt);border-color:var(--bb)}
+.archflow>div.s{background:#EEF0FF;border-color:#C9CEF5}
+.archflow>div.o{background:var(--yt);border-color:var(--yb)}
+.archflow b{display:block;font-size:15px}
+.archflow small{color:var(--soft);font-size:12.5px}
+.archflow>span{color:var(--soft);font-weight:700;line-height:1.1}
+.arfacts td{vertical-align:top;font-size:15px;padding:7px 8px}
+.arfacts td:first-child{color:var(--soft);font-size:13.5px;white-space:nowrap;width:1%}
+.arfacts code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card2);padding:2px 6px;border-radius:6px}
+.arfacts a{color:var(--blue);font-weight:600}
+.seqrow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:6px 0}
+.seqrow>div{flex:1;min-width:120px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.seqrow>div.d{background:var(--bt);border-color:var(--bb)}
+.seqrow>div.o{background:var(--yt);border-color:var(--yb)}
+.seqrow b{display:block;font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace}
+.seqrow small{color:var(--soft);font-size:13px}
+.seqrow>span{align-self:center;color:var(--soft);font-weight:700}
+.words td{vertical-align:top;font-size:15px}
+.words td:first-child{white-space:nowrap}
+.words td:last-child{white-space:nowrap;font-size:13px}
+.words code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card2);padding:2px 6px;border-radius:6px}
+.words .term{margin-left:4px;font-size:12px}
+.endtab{table-layout:fixed;min-width:760px}
+.endtab th:first-child,.endtab td:first-child{width:170px}
+.endtab th{vertical-align:bottom;font-weight:600}
+.endtab th .kind{display:block;font-size:18px;color:var(--ink);margin-bottom:4px}
+.endtab td:first-child{color:var(--soft);font-size:14px;padding-right:18px}
+.endtab td{vertical-align:middle}
+.endtab td svg{width:240px;max-width:100%}
+.endtab tr.hl td{background:var(--yt)}
+.endtab code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card2);padding:2px 6px;border-radius:6px;white-space:nowrap}
+#vCalc .lbl{margin:12px 0 2px}
+.compact .eqn{gap:6px;margin:4px 0 6px}
+.compact .chip{padding:4px 10px;min-width:44px;border-radius:10px}
+.compact .chip b{font-size:17px}
+.compact .chip small{font-size:11px}
+.compact .op{font-size:18px}
+.compact p{margin:2px 0}
+.term,.note b.term{color:var(--blue);background:var(--bt);font-weight:700;padding:0 3px;border-radius:5px;white-space:nowrap}
+.tag .term{padding:0 3px}
+.learned{display:flex;gap:14px;align-items:flex-start;background:var(--gt);border:1px solid var(--gb);border-radius:14px;padding:16px 20px;margin-top:18px}
+.learned .ck{flex:none;width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.learned p{margin:0;max-width:none}
+.learned .lt{font-size:13px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.tag{display:inline-block;font-size:13px;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 12px;margin-top:12px}
+.rule{display:inline-flex;flex-direction:column;background:var(--card);border:1px solid var(--yb);border-radius:14px;padding:14px 20px;margin:0 0 18px}
+.rule small{color:var(--soft);font-size:13px}
+.rule code{font:700 24px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--amber)}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:14px 0}
+.sl label{font-weight:600;font-size:15px}
+.sl output{font-weight:700;color:var(--amber);font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1;width:100%;accent-color:#D99A00;height:30px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--soft)}
+button.pri{background:var(--yellow);border-color:var(--yellow);color:#1A1500}
+button.on{background:var(--bt);border-color:var(--blue);color:var(--blue)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.eqn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px}
+.chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:60px;padding:7px 13px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.chip b{font-size:20px;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+.chip small{font-size:12px;color:var(--soft);white-space:nowrap}
+.chip.y{background:var(--yt);border-color:var(--yb)}.chip.y b{color:var(--amber)}
+.chip.b{background:var(--bt);border-color:var(--bb)}.chip.b b{color:var(--blue)}
+.chip.r{background:var(--ct);border-color:var(--cb)}.chip.r b{color:var(--coral)}
+.chip.g{background:var(--gt);border-color:var(--gb)}.chip.g b{color:var(--green)}
+.chip.big b{font-size:28px}
+.op{font-size:22px;color:var(--soft);font-weight:600;line-height:1}
+.lbl{font-size:14px;color:var(--soft);font-weight:600;margin:16px 0 0}
+.lbl:first-child{margin-top:0}
+.fare{display:flex;height:48px;border-radius:10px;overflow:hidden;background:var(--card2);margin:12px 0 8px}
+.seg{display:grid;place-items:center;font-size:13px;font-weight:700;color:#1A1500;border-right:2px solid var(--card);overflow:hidden;white-space:nowrap;flex:none}
+.seg.y1{background:var(--yellow)}.seg.y2{background:#CFAA3E}.seg.bl{background:var(--blue);color:#fff}.seg.co{background:var(--coral);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.receipts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.receipt{background:#FBF6E6;border:1px solid var(--line);border-bottom:0;color:#2A2A2A;border-radius:4px;padding:10px 6px 12px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;background-image:radial-gradient(circle at 6px 100%,var(--card) 4px,transparent 4.5px);background-size:12px 8px;background-repeat:repeat-x;background-position:bottom}
+.receipt b{display:block;font-size:17px}
+.toggle{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin:14px 0 4px}
+.stats div{display:flex;flex-direction:column}
+.stats small{color:var(--soft);font-size:14px}
+.big{font-size:clamp(24px,3vw,34px);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.msg{font-weight:600;min-height:1.6em;margin:10px 0 0}
+.good{color:var(--green)}.bad{color:var(--coral)}
+.brow{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 4em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.brow b{text-align:right;font-variant-numeric:tabular-nums}
+.track{background:var(--card2);border-radius:8px;height:24px;overflow:hidden;position:relative}
+.bar{height:100%;border-radius:8px;background:var(--coral);transition:width .2s}
+.bar.bl{background:var(--blue)}.bar.gr{background:var(--green)}
+.steps{list-style:none;padding:0;margin:10px 0;counter-reset:s}
+.steps>li{counter-increment:s;padding:12px 14px 12px 52px;position:relative;border-radius:12px;margin:8px 0;background:var(--card2)}
+.steps>li::before{content:counter(s);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:14px;background:var(--yellow);color:#1A1500;display:grid;place-items:center;font-weight:700;font-size:14px}
+.steps>li.off{opacity:.4}
+.steps>li.off::before{background:var(--soft)}
+.steps .eqn{margin:8px 0 2px}
+.steps>li>b{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:32px;flex-wrap:wrap}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0}
+.parts a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.parts a:hover{border-color:var(--soft)}
+.parts small{display:block;color:var(--amber);font-weight:700;font-size:13px;margin-bottom:4px}
+.parts b{display:block;font-size:18px;margin-bottom:4px}
+.parts span{color:var(--soft);font-size:15px}
+.logit{border:2px solid var(--cb);background:linear-gradient(var(--card),var(--card)) padding-box}
+.logit h3{color:var(--coral)}
+.lmeter{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--cb),var(--card2) 50%,var(--gb));margin:18px 0 6px}
+.lzero{position:absolute;left:50%;top:-6px;bottom:-6px;border-left:2px dashed var(--soft)}
+.ldot{position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:var(--coral);border:3px solid #fff;box-shadow:0 0 0 1px var(--coral);transform:translate(-50%,-50%);transition:left .2s}
+.lscale{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.cards .card p{margin-bottom:8px}
+.code{background:var(--card2);border-radius:12px;padding:10px;overflow-x:auto}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:3px 8px;border-radius:6px}
+.cl:hover{background:var(--card)}
+.cl code{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+.cl em{font-style:normal;color:var(--green)}
+.cl a,.nblinks a,.words a{font-size:12px;font-weight:600;color:var(--blue);text-decoration:none;background:var(--bt);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.nblinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.nb .kicker{margin-bottom:2px}
+.file{display:block;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--soft);word-break:break-all}
+svg{display:block;width:100%;overflow:visible}
+.gl{stroke:var(--grid);stroke-width:1}
+.ax{stroke:#8A93A3;stroke-width:1.5}
+.zl{stroke:#8A93A3;stroke-width:1;stroke-dasharray:3 4}
+.tk{fill:var(--soft);font-size:12px}
+.al{fill:var(--soft);font-size:13px}
+.lb{fill:var(--ink);font-size:14px;font-weight:600}
+.cb{fill:none;stroke:var(--blue);stroke-width:3;stroke-linejoin:round}
+.cr{fill:none;stroke:var(--coral);stroke-width:2.5;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<aside id="side">
+<div class="brand"><div><a href="#start" class="home">Understanding neural networks</a></div><button id="menu" aria-expanded="false" aria-controls="nav">Pages</button></div>
+<nav id="nav" aria-label="Lab pages"></nav>
+</aside>
+<main>
+
+<!-- ============ START ============ -->
+<section id="start">
+<p class="kicker">Understanding neural networks</p>
+<h1>Teach a computer to price a taxi ride</h1>
+<p class="intro">We will train a computer to work out a taxi fare. The taxi charges <b>Rs 20</b> as soon as you sit in, plus <b>Rs 10</b> for every km you travel, but we won’t tell the computer that. It has to learn the rule from old rides. Step by step, we’ll see how it learns, and how a neural network does the same thing on a bigger scale.</p>
+<p class="soft small">Move around with the list on the left, the buttons at the bottom of each page, or the ← and → keys.</p>
+</section>
+
+<!-- ============ 1 NORMAL ============ -->
+<section id="normal" hidden>
+<p class="kicker">Part A · Way 1 of 3 · Normal programming</p>
+<h1>You write the rule</h1>
+<p class="intro">You already know the taxi’s prices: Rs 20 to get in and Rs 10 for each km. So you type that in as a rule. The computer doesn’t learn anything here. It only does the sum.</p>
+<div class="rule"><small>The rule you typed in</small><code>fare = 20 + 10 × km</code></div>
+<div class="card">
+<div class="sl"><label for="nKm">How long is the ride?</label><output id="nKmO"></output><input id="nKm" type="range" min="0" max="15" step="1" value="3"></div>
+<div id="nEq"></div>
+<div class="fare" id="nBar"></div>
+<div class="legend"><span style="--c:var(--yellow)">Rs 20 to get in</span><span style="--c:#CFAA3E">Rs 10 for each km</span></div>
+</div>
+<div class="note">This only works because you knew both prices. Now suppose nobody tells you. You can’t write the rule. <b>What can you do?</b></div>
+</section>
+
+<!-- ============ 2 ML ============ -->
+<section id="ml" hidden>
+<p class="kicker">Part A · Way 2 of 3 · Traditional machine learning</p>
+<h1>The computer finds the rule</h1>
+<p class="intro">This time nobody tells you the prices. All you have are receipts from five old rides. From these receipts we need to find <b>two numbers</b>: the <b>price per km</b>, and the <b>fee to get in</b> (what you pay just for sitting in the taxi, before it moves at all).</p>
+<div class="card">
+<h3>Five old receipts</h3>
+<div class="receipts" id="mlRec"></div>
+</div>
+<div class="grid even" style="margin-top:16px">
+<div class="card">
+<h3>Number 1 · Price per km</h3>
+<p class="soft">Put the receipts side by side. Each ride is 1 km longer than the one before it. How much more did it cost?</p>
+<div id="mlStep1"></div>
+<p><b>Every extra km costs Rs 10 more.</b> So the price per km is <b>Rs 10</b>.</p>
+</div>
+<div class="card">
+<h3>Number 2 · Fee to get in</h3>
+<p class="soft">Pick any receipt. Take away the part you paid for the km. Whatever is left over was paid just for getting in.</p>
+<div class="toggle" role="group" aria-label="Pick a receipt"><button data-ride="0">Ride 1</button><button data-ride="1">Ride 2</button><button data-ride="2" class="on">Ride 3</button><button data-ride="3">Ride 4</button><button data-ride="4">Ride 5</button></div>
+<div id="mlStep2"></div>
+<div class="fare" id="mlBar"></div>
+<div class="legend"><span style="--c:var(--yellow)">Fee to get in</span><span style="--c:var(--blue)">Paid for the km</span></div>
+<p style="margin-top:12px"><b>Try every ride: the left-over part is always Rs 20.</b> So the fee to get in is <b>Rs 20</b>. You can also think of it as the price of a 0 km ride: you sit in, go nowhere, and still pay Rs 20.</p>
+</div>
+</div>
+<div class="grid" style="margin-top:16px">
+<div class="stack">
+<div class="card">
+<h3>How the computer does it</h3>
+<p class="soft">The computer doesn’t subtract like we just did. It <b>guesses</b> the two numbers, <b>checks</b> the guess against the receipts, and if it’s wrong, it <b>guesses again</b>, a little closer each time. Click the button to watch.</p>
+<div class="row"><button class="pri" id="mlGo">Make a guess</button><button id="mlReset">Start again</button></div>
+<p class="msg" id="mlMsg"></p>
+<div id="mlFound"></div>
+</div>
+<div class="card">
+<h3>Price a new ride</h3>
+<div class="sl"><label for="mlKm">New ride distance</label><output id="mlKmO"></output><input id="mlKm" type="range" min="1" max="12" step="1" value="8"></div>
+<div id="mlNew"></div>
+</div>
+</div>
+<div class="card">
+<svg id="mlSvg" role="img" aria-label="The five receipts as dots and the computer’s line through them"></svg>
+<div class="legend"><span style="--c:var(--yellow)">Old receipts</span><span style="--c:var(--blue)">The computer’s line</span></div>
+</div>
+</div>
+<div class="note">That is machine learning: examples go in, a rule comes out. Pages 4 to 6 show how the computer gets from its first wild guess to the right numbers.</div>
+</section>
+
+<!-- ============ 3 DEEP ============ -->
+<section id="deep" hidden>
+<p class="kicker">Part A · Way 3 of 3 · Deep learning</p>
+<h1>Lots of small rules working together</h1>
+<p class="intro">Real fares depend on more than distance. Rush hour costs extra. Rain costs extra. Rush hour <b>in</b> the rain costs a lot extra, because everyone wants a taxi at once. One straight rule can’t follow all of that. Deep learning splits the job between many small rules (we’ll call them <b>helpers</b>) and adds up what they say.</p>
+<div class="card">
+<div class="grid">
+<div>
+<div class="sl"><label for="dKm">Ride distance</label><output id="dKmO"></output><input id="dKm" type="range" min="1" max="15" step="1" value="5"></div>
+<div class="toggle" role="group" aria-label="Rush hour"><button data-rush="0" class="on">Not rush hour</button><button data-rush="1">Rush hour</button></div>
+<div class="toggle" role="group" aria-label="Weather"><button data-rain="0" class="on">Dry</button><button data-rain="1">Raining</button></div>
+</div>
+<svg id="dSvg" viewBox="0 0 640 300" role="img" aria-label="Three inputs feed three helpers, and the helpers add up to the fare"></svg>
+</div>
+</div>
+<div class="card" id="dCalc" style="margin-top:16px"></div>
+<div class="note">We wrote these three helpers ourselves so you can read them. <b>In real deep learning nobody writes them.</b> Every helper starts with random numbers, and the computer adjusts them using thousands of old rides, the same way traditional ML found the two prices. Real networks have thousands of helpers, stacked in layers.</div>
+<div class="card" style="margin-top:16px">
+<h3>Why can’t traditional ML do this?</h3>
+<p>Traditional ML finds <b>one straight rule</b>. In a straight rule, every thing adds its own fixed extra: so much for each km, so much for rush hour, so much for rain. The extras are always added <b>separately</b>.</p>
+<p>But here, rush hour and rain <b>together</b> cost much more than the two extras added up, because everyone wants a taxi at once. That is a <b>mix</b>, and a straight rule can’t show a mix. Here is the best straight rule a computer can find for a 5 km ride:</p>
+<div class="scroll"><table style="max-width:720px;margin:6px 0 14px"><thead><tr><th>Situation</th><th>Real fare</th><th>Best straight rule says</th><th>Off by</th></tr></thead><tbody><tr><td>Dry, not rush hour</td><td><b style="color:var(--amber)">Rs 70</b></td><td><b style="color:var(--blue)">Rs 60</b></td><td><b style="color:var(--coral)">Rs 10 too low</b></td></tr><tr><td>Rush hour only</td><td><b style="color:var(--amber)">Rs 85</b></td><td><b style="color:var(--blue)">Rs 95</b></td><td><b style="color:var(--coral)">Rs 10 too high</b></td></tr><tr><td>Rain only</td><td><b style="color:var(--amber)">Rs 85</b></td><td><b style="color:var(--blue)">Rs 95</b></td><td><b style="color:var(--coral)">Rs 10 too high</b></td></tr><tr><td>Rush hour <b>and</b> rain</td><td><b style="color:var(--amber)">Rs 140</b></td><td><b style="color:var(--blue)">Rs 130</b></td><td><b style="color:var(--coral)">Rs 10 too low</b></td></tr></tbody></table></div>
+<p class="small soft">The best straight rule here is: Rs 60 + Rs 35 if it’s rush hour + Rs 35 if it’s raining. Change the numbers any way you like: it will always be wrong somewhere.</p>
+<p>To fix this with traditional ML, a person has to <b>notice</b> the mix and write a special rule for it. Real fares have hundreds of mixes like this (time, traffic, weather, area, holidays), and nobody can spot them all. <b>Deep learning’s helpers find these mixes by themselves</b> from lots of old rides. That is why we need deep learning.</p>
+</div>
+</section>
+
+<!-- ============ 5 WRONG ============ -->
+<section id="wrong" hidden>
+<p class="kicker">Part B · How a computer learns</p>
+<h1>How wrong is a guess?</h1>
+<p class="intro">In traditional ML, the computer made five guesses. To know which guess is better, and whether to keep going, it needs <b>one number</b> that says how bad a guess is. It gets that number in three moves: measure each gap between the guess and the real fare (this gap is called the <b class="term">error</b>), square it, then take the average.</p>
+<div class="grid">
+<div class="card">
+<div class="sl"><label for="wm">m · price per km</label><output id="wmO"></output><input id="wm" type="range" min="0" max="16" step="0.5" value="8"></div>
+<div class="sl"><label for="wc">c · fee to get in</label><output id="wcO"></output><input id="wc" type="range" min="0" max="40" step="1" value="10"></div>
+<p class="lbl">Load one of the five guesses from traditional ML</p>
+<div class="toggle" role="group" aria-label="Guesses from traditional ML"><button data-wg="0">Guess 1</button><button data-wg="1">Guess 2</button><button data-wg="2">Guess 3</button><button data-wg="3">Guess 4</button><button data-wg="4">Guess 5</button></div>
+<p class="lbl">Each ride: error = guess − real fare, then error × error</p>
+<div id="wRows"></div>
+<p class="lbl">Average of the five</p>
+<div id="wAvg"></div>
+</div>
+<div class="card">
+<svg id="wSvg" role="img" aria-label="Receipts, the line, and a square drawn on every gap"></svg>
+<p class="soft small">Each orange square is an error multiplied by itself. Move the sliders and watch them shrink.</p>
+</div>
+</div>
+<div class="note"><b>Why square the errors?</b> A line that is Rs 16 too low and one that is Rs 16 too high are equally bad, and squaring makes both count as positive. It also makes big errors count much more: an error of 16 costs 256, but an error of 5 costs only 25.<br><span class="tag">The names you’ll hear: <b class="term">error</b> (guess − real answer), <b class="term">loss</b> (this score), <b class="term">mean squared error</b> or <b class="term">MSE</b> (this way of working it out: square the errors, then average)</span></div>
+</section>
+<!-- ============ 6 VALLEY ============ -->
+<section id="valley" hidden>
+<p class="kicker">Part B · How a computer learns</p>
+<h1>Which way should the guess move?</h1>
+<p class="intro">How did the computer know which way to change its guess? Keep the fee at Rs 20 and look only at the <b>price per km</b>. Its loss makes a <b>valley</b>, with the best price at the bottom. In thick fog the computer can’t see the bottom. It can only feel the <b>slope</b> under its feet, so it steps downhill, again and again.</p>
+<div class="grid">
+<div class="card">
+<div class="row" style="align-items:center;margin-top:0"><span class="lbl" style="margin:0 4px 0 0">Step size</span><span class="toggle" role="group" aria-label="Step size" style="margin:0"><button data-step="0.005">Small</button><button data-step="0.03" class="on">Good</button><button data-step="0.1">Too big</button></span></div>
+<div class="row"><button class="pri" id="vOne">One step</button><button id="vTen">10 steps</button><button id="vReset">Start again</button></div>
+<div id="vCalc" class="compact"></div>
+<p class="msg" id="vMsg"></p>
+</div>
+<div class="card">
+<svg id="vSvg" role="img" aria-label="The valley: loss for every price per km, with the slope triangle and the steps taken"></svg>
+<div class="legend"><span style="--c:var(--yellow)">Where the computer stands</span><span style="--c:var(--blue)">Run (sideways)</span><span style="--c:var(--coral)">Rise (up or down)</span></div>
+<div class="stats"><div><small>Price per km now</small><span class="big" id="vM"></span></div><div><small>Loss</small><span class="big" id="vL"></span></div><div><small>Steps</small><span class="big" id="vN"></span></div></div>
+</div>
+</div>
+<div class="note"><span class="tag">The names you’ll hear: <b class="term">gradient</b> (the slope), <b class="term">learning rate</b> (the step size), <b class="term">gradient descent</b> (stepping downhill again and again)</span></div>
+</section>
+<!-- ============ 7 BY HAND ============ -->
+<section id="byhand" hidden>
+<p class="kicker">Part B · How a computer learns</p>
+<h1>One learning step, by hand</h1>
+<p class="intro">Now the computer finds both numbers at once. It starts from a poor guess: <b>Rs 10</b> to get in and <b>Rs 8</b> per km. First watch one nudge in slow motion, using only the 3 km ride. Then let it nudge using all five rides.</p>
+<div class="grid even">
+<div class="card">
+<h3>One nudge in slow motion</h3>
+<div class="row"><button class="pri" id="hNext">Show the next step</button></div>
+<ol class="steps" id="hSteps"></ol>
+</div>
+<div class="card">
+<svg id="hSvg" role="img" aria-label="The receipts and the computer’s current line"></svg>
+<h3 style="margin-top:14px">Now use all five rides</h3>
+<div class="row"><button id="hOne">Nudge once</button><button class="pri" id="hRun">Keep nudging</button><button id="hReset">Start again</button></div>
+<div class="stats"><div><small>Fee to get in</small><span class="big" id="hC"></span></div><div><small>Price per km</small><span class="big" id="hM"></span></div><div><small>Wrongness (all 5 rides)</small><span class="big" id="hL"></span></div><div><small>Rounds through all 5 receipts</small><span class="big" id="hN"></span></div></div>
+<svg id="hHist" role="img" aria-label="Wrongness after each nudge"></svg>
+<p class="msg" id="hMsg"></p>
+<span class="tag">The name you’ll hear: <b class="term">epoch</b> (one round through all the receipts)</span>
+</div>
+</div>
+</section>
+<!-- ============ 8 NEURON ============ -->
+<section id="neuron" hidden>
+<p class="kicker">Part C · Building a neural network</p>
+<h1>One neuron</h1>
+<p class="intro">A neuron is the same kind of rule as in traditional ML (price × km + fee to get in), but it can take more than one input. Say the taxi also charges <b>Rs 2 for every minute</b> it waits for you. Now the fare depends on two things.</p>
+<div class="grid">
+<div class="card">
+<p class="lbl">The ride</p>
+<div class="sl"><label for="ukm">Distance</label><output id="ukmO"></output><input id="ukm" type="range" min="0" max="15" step="1" value="5"></div>
+<div class="sl"><label for="umin">Waiting time</label><output id="uminO"></output><input id="umin" type="range" min="0" max="20" step="1" value="4"></div>
+<p class="lbl">The numbers the neuron learns</p>
+<div class="sl"><label for="upk">Price per km</label><output id="upkO"></output><input id="upk" type="range" min="0" max="20" step="1" value="10"></div>
+<div class="sl"><label for="upm">Price per waiting minute</label><output id="upmO"></output><input id="upm" type="range" min="0" max="5" step="0.5" value="2"></div>
+<div class="sl"><label for="ub">Fee to get in</label><output id="ubO"></output><input id="ub" type="range" min="0" max="40" step="1" value="20"></div>
+</div>
+<div class="card">
+<svg id="uSvg" viewBox="0 0 600 250" role="img" aria-label="Two inputs, each multiplied by its price, added up with the fee to get in"></svg>
+<div id="uEq"></div>
+<div class="fare" id="uBar"></div>
+<div class="legend"><span style="--c:var(--yellow)">Fee to get in</span><span style="--c:var(--blue)">Distance part</span><span style="--c:var(--coral)">Waiting part</span></div>
+</div>
+</div>
+<div class="note">The prices on the arrows are called <b class="term">weights</b>. The fee to get in is called the <b class="term">bias</b>. These are the numbers a network learns, by the same nudging you saw on page 6. A big network is just a lot of these neurons.</div>
+</section>
+<!-- ============ 9 BEND ============ -->
+<section id="bend" hidden>
+<p class="kicker">Part C · Building a neural network</p>
+<h1>Adding a bend</h1>
+<p class="intro">Now the taxi gives you the <b>first 5 minutes of waiting free</b>. After that it’s Rs 2 a minute. A straight line can’t do this, because the charge has to stay at zero for a while and then start climbing. So we add a bend: work out 2 × (minutes − 5), and if that comes out <b>below zero, use zero</b>.</p>
+<div class="grid">
+<div class="card">
+<div class="sl"><label for="bMin">Waiting time</label><output id="bMinO"></output><input id="bMin" type="range" min="0" max="20" step="1" value="3"></div>
+<div id="bEq"></div>
+<p class="msg" id="bMsg"></p>
+</div>
+<div class="card">
+<svg id="bSvg" role="img" aria-label="Waiting charge against minutes: flat at zero until 5 minutes, then rising. A dashed straight line goes below zero."></svg>
+<div class="legend"><span style="--c:var(--blue)">With the bend</span><span style="--c:var(--coral)">Straight line, no bend</span></div>
+</div>
+</div>
+<div class="note">Without the bend, a short wait gives a negative charge, so the taxi would be paying you. This “below zero becomes zero” step is the most common bend in deep learning. Give every helper one, add many of them together, and a network can follow almost any shape, like the rush-hour-in-the-rain extra on page 3. (The both-at-once helper there used exactly this bend.)<br><span class="tag">The names you’ll hear: <b class="term">activation function</b>, <b class="term">ReLU</b></span></div>
+</section>
+<!-- ============ 9 LAYERS ============ -->
+<section id="layers" hidden>
+<p class="kicker">Part C · Building a neural network</p>
+<h1>Many neurons in layers</h1>
+<p class="intro">One neuron can only follow one straight rule (with one bend). To follow mixes like rush hour <b>and</b> rain, we use many neurons. Neurons standing side by side make a <b>layer</b>. Layers lined up one after another make a <b>network</b>.</p>
+<div class="grid">
+<div class="card">
+<h3>Build a network</h3>
+<p class="soft small">The inputs are km, rush hour and rain. The output is the fare. Every neuron is joined to every neuron in the next layer. A layer joined like this is called a <b class="term">dense</b> layer.</p>
+<div class="sl"><label for="lyL">Hidden layers</label><output id="lyLO"></output><input id="lyL" type="range" min="1" max="4" step="1" value="1"></div>
+<div class="sl"><label for="lyN">Neurons in each hidden layer</label><output id="lyNO"></output><input id="lyN" type="range" min="2" max="6" step="1" value="3"></div>
+<p class="lbl">Numbers it has to learn</p>
+<div id="lyCalc"></div>
+</div>
+<div class="card">
+<svg id="lySvg" viewBox="0 0 640 330" role="img" aria-label="Network diagram: input layer, hidden layers and output layer"></svg>
+<div class="legend"><span style="--c:var(--soft)">Every line is one weight (a price)</span><span style="--c:var(--blue)">Every neuron also has one bias (a starting value)</span></div>
+</div>
+</div>
+<div class="note">With 1 hidden layer of 3 neurons, this is page 3 again: the three helpers were the hidden layer. <b>Why more layers?</b> The first layer spots simple things (“is it rush hour?”). The next layer combines them into mixes (“rush hour and raining and a long ride”). More layers can follow more complicated mixes. That is the “deep” in deep learning. Real networks learn millions of these numbers.<br><span class="tag">The names you’ll hear: <b class="term">input layer</b>, <b class="term">hidden layer</b>, <b class="term">output layer</b>, <b class="term">parameters</b> (all the numbers it learns), <b class="term">dense</b> layer (every neuron joined to everything before it), <b class="term">sequential</b> model (layers in a line, one after another)</span></div>
+</section>
+
+<!-- ============ 10 LOGIT ============ -->
+<section id="logit" hidden>
+<p class="kicker">Part D · Choosing answers</p>
+<h1>The logit: a raw score</h1>
+<p class="intro">Sometimes we want a <b>yes-or-no</b> answer instead of a fare, like <b>“Will this ride cost more than Rs 100?”</b> The network adds everything up in exactly the same way as before. The raw number it has at the very end, <b>before</b> it is turned into a chance, is called the <b class="term">logit</b>.</p>
+<div class="card logit">
+<div class="sl"><label for="gFare">Fare the network worked out</label><output id="gFareO"></output><input id="gFare" type="range" min="30" max="200" step="5" value="85"></div>
+<div id="gLogit"></div>
+<p class="small soft">A logit can be any number. Below 0 means it leans towards “no”, exactly 0 means 50/50, above 0 means it leans towards “yes”. The further from 0, the more sure it is.</p>
+</div>
+<div class="note">A logit is not a chance yet: −1.5 or +4 aren’t percentages. The next page shows how the network squeezes a logit into a chance between 0% and 100%.</div>
+</section>
+
+<!-- ============ 11 SQUEEZE ============ -->
+<section id="squeeze" hidden>
+<p class="kicker">Part D · Choosing answers</p>
+<h1>From logit to chance</h1>
+<p class="intro">A logit like −1.5 isn’t a chance yet. The network squeezes it into a number between 0% and 100% with one small formula. Big negative logits become nearly 0%, big positive logits become nearly 100%, and 0 becomes exactly 50%.</p>
+<div class="grid">
+<div class="card">
+<div class="sl"><label for="sqFare">Fare the network worked out</label><output id="sqFareO"></output><input id="sqFare" type="range" min="30" max="200" step="5" value="85"></div>
+<div id="sqCalc"></div>
+</div>
+<div class="card">
+<svg id="sqSvg" role="img" aria-label="The S-shaped squeeze: logit along the bottom, chance up the side"></svg>
+<p class="soft small">The S-shaped squeeze. Every logit, however big or small, lands somewhere between 0% and 100%.</p>
+<table style="max-width:420px"><thead><tr><th>Logit</th><th>Chance of “yes”</th></tr></thead><tbody id="sqTab"></tbody></table>
+</div>
+</div>
+<div class="note">Over 50%, the network answers “yes”. Under 50%, it answers “no”. The number <b>e</b> is just a fixed number, about 2.718, like π. Every calculator has it.<br><span class="tag">The names you’ll hear: <b class="term">sigmoid</b> (the squeeze), <b class="term">binary classification</b> (any yes-or-no question)</span></div>
+</section>
+
+<!-- ============ 12 CHOICES ============ -->
+<section id="choices" hidden>
+<p class="kicker">Part D · Choosing answers</p>
+<h1>Picking one of many</h1>
+<p class="intro">Some questions have more than two answers. A ride app wants to guess <b>which ride a customer will book: bike, car or van</b>. The network’s last layer now gives <b>one logit for each answer</b>. Then it turns them into chances that add up to exactly 100%, and picks the biggest.</p>
+<div class="grid">
+<div class="card">
+<p class="lbl">The three logits from the last layer</p>
+<div class="sl"><label for="ch0">Bike</label><output id="ch0O"></output><input id="ch0" type="range" min="-2" max="4" step="0.1" value="2"></div>
+<div class="sl"><label for="ch1">Car</label><output id="ch1O"></output><input id="ch1" type="range" min="-2" max="4" step="0.1" value="1"></div>
+<div class="sl"><label for="ch2">Van</label><output id="ch2O"></output><input id="ch2" type="range" min="-2" max="4" step="0.1" value="0"></div>
+</div>
+<div class="card" id="chCalc"></div>
+</div>
+<div class="note">Raising e to each logit makes every number positive, and makes bigger logits grow much bigger. Dividing by the total makes the chances add up to 100%. With only two answers, this gives exactly the same result as the squeeze on page 11.<br><span class="tag">The names you’ll hear: <b class="term">softmax</b>, <b class="term">multi-class classification</b> (picking one of many answers)</span></div>
+</section>
+
+<!-- ============ 13 ENDING ============ -->
+<section id="ending" hidden>
+<p class="kicker">Part D · Choosing answers</p>
+<h1>Which ending should the network have?</h1>
+<p class="intro">Every network has the same middle: layers of neurons, each with a bend. What changes is the <b>ending</b>, the last layer and its <b class="term">activation function</b>. Pick the ending that matches your question.</p>
+<div class="card">
+<div class="scroll"><table class="endtab">
+<thead><tr><th></th>
+<th><span class="kind">A number</span><b class="term">regression</b></th>
+<th><span class="kind">Yes or no</span><b class="term">binary classification</b></th>
+<th><span class="kind">One of many</span><b class="term">multi-class classification</b></th></tr></thead>
+<tbody>
+<tr><td>Taxi question</td><td>What will the fare be?</td><td>Will this ride cost more than Rs 100?</td><td>Will the customer book a bike, car or van?</td></tr>
+<tr><td>The ending</td><td><svg id="enS0" viewBox="0 0 240 120" role="img" aria-label="One output neuron, no activation"></svg></td><td><svg id="enS1" viewBox="0 0 240 120" role="img" aria-label="One output neuron with sigmoid"></svg></td><td><svg id="enS2" viewBox="0 0 240 120" role="img" aria-label="Three output neurons with softmax"></svg></td></tr>
+<tr><td>Neurons in the last layer</td><td><b>1</b></td><td><b>1</b></td><td><b>One per answer</b> (3 here)</td></tr>
+<tr class="hl"><td>Activation at the end</td><td><b>None.</b> The number comes out as it is.</td><td><b class="term">sigmoid</b> squeezes the logit into a chance (<a href="#squeeze">page 11</a>)</td><td><b class="term">softmax</b> turns the logits into chances that add up to 100% (<a href="#choices">page 12</a>)</td></tr>
+<tr><td>What comes out</td><td><span class="chip b"><b>Rs 85</b></span></td><td><span class="chip b"><b>18%</b><small>chance of yes → no</small></span></td><td><span class="chip b"><b>Bike</b><small>66% · car 25% · van 9%</small></span></td></tr>
+<tr><td>Loss (how wrong)</td><td><b class="term">mean squared error</b> (<a href="#wrong">page 4</a>)</td><td><b class="term">binary cross-entropy</b></td><td><b class="term">categorical cross-entropy</b></td></tr>
+<tr><td>The last line in Keras</td><td><code>Dense(1)</code></td><td><code>Dense(1, activation="sigmoid")</code></td><td><code>Dense(3, activation="softmax")</code></td></tr>
+</tbody></table></div>
+</div>
+<div class="note"><b>And the middle layers?</b> Use <b class="term">ReLU</b>, the “below zero becomes zero” bend from <a href="#bend">page 8</a>, whatever the question. It’s simple, fast, and works well, so it’s the usual choice. Sigmoid and softmax only go at the very end.<br><span class="tag">The names you’ll hear: <b class="term">regression</b>, <b class="term">binary classification</b>, <b class="term">multi-class classification</b>, <b class="term">cross-entropy</b> (the loss for chances)</span></div>
+</section>
+
+<!-- ============ 11 NETWORK ============ -->
+<section id="network" hidden>
+<p class="kicker">Part E · Training a whole network</p>
+<h1>A small network, by hand</h1>
+<p class="intro">Now we train a whole network, with every step visible. A new yes-or-no question: on a ride app you offer a price and a driver says yes or no. <b>Will this driver accept?</b> The driver is <b>1 km</b> away and you offered <b>Rs 200</b> (written as 2). Both go into two neurons (helpers), each with a bend (page 8). Their answers go into one output: a logit, squeezed into the chance the driver accepts (pages 10–11). That is <b>9 numbers</b> to learn. This driver did accept, so the right answer is 100%. Press the four buttons in order.</p>
+<div class="grid">
+<div class="card">
+<div class="row"><button class="pri" id="kF">1 · Work out the answer</button><button id="kC">2 · Check the error</button><button id="kB">3 · Share the blame</button><button id="kU">4 · Nudge all 9 numbers</button></div>
+<div class="row"><button id="kFull">Do one whole step</button><button id="k20">Do 20 steps</button><button id="kReset">Start again</button></div>
+<div class="stats"><div><small>Chance it says yes</small><span class="big" id="kP"></span></div><div><small>Steps done</small><span class="big" id="kN"></span></div></div>
+<svg id="kHist" role="img" aria-label="Chance of yes after each step"></svg>
+</div>
+<div class="card">
+<svg id="kSvg" viewBox="0 0 560 330" role="img" aria-label="Network diagram with the value of every helper and every arrow"></svg>
+</div>
+</div>
+<div class="card" id="kCalc" style="margin-top:16px"></div>
+<div class="note"><span class="tag">The names you’ll hear: <b class="term">forward pass</b> (step 1), <b class="term">backpropagation</b> (step 3), <b class="term">weights and biases</b> (the 9 numbers)</span></div>
+</section>
+<!-- ============ 14 PRACTICE ============ -->
+<section id="practice" hidden>
+<p class="kicker">Part E · Training a whole network</p>
+<h1>Training in practice</h1>
+<p class="intro">Real receipts are messy: traffic and waiting make every fare a little different. Real training also uses thousands of rides, not five. Two practical ideas matter most: <b>test on rides it has never seen</b>, and <b>feed the rides in small groups</b>.</p>
+<div class="grid">
+<div class="card">
+<h3>1 · Learning or memorising?</h3>
+<p class="soft small">We hide 4 receipts (the test rides). The computer learns only from the other 8, then we check it on both.</p>
+<div class="toggle" role="group" aria-label="Rule"><button data-fit="line" class="on">Straight rule</button><button data-fit="wiggle">Wiggly rule</button></div>
+<div id="prCalc"></div>
+<p class="msg" id="prMsg"></p>
+</div>
+<div class="card">
+<svg id="prSvg" role="img" aria-label="Learning receipts, hidden test receipts and the chosen rule"></svg>
+<div class="legend"><span style="--c:var(--yellow)">Receipts it learns from</span><span style="--c:var(--card2)">Hidden test receipts (hollow)</span><span style="--c:var(--blue)">The rule</span><span style="--c:var(--coral)">Error on test receipts</span></div>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>2 · Small groups and rounds</h3>
+<p class="soft small">With 1,000 old rides, the computer doesn’t look at all of them before every nudge. It takes a small group, nudges, then takes the next group. One round means every ride has been used once.</p>
+<p class="lbl">Group size</p>
+<div class="toggle" role="group" aria-label="Group size"><button data-batch="10">10 rides</button><button data-batch="50" class="on">50 rides</button><button data-batch="100">100 rides</button><button data-batch="1000">All 1,000</button></div>
+<div class="sl"><label for="prEp">Rounds</label><output id="prEpO"></output><input id="prEp" type="range" min="1" max="50" step="1" value="10"></div>
+<div id="prBatch"></div>
+</div>
+<div class="note"><span class="tag">The names you’ll hear: <b class="term">training data</b> and <b class="term">test data</b>, <b class="term">overfitting</b> (memorising), <b class="term">batch</b> (a small group), <b class="term">epoch</b> (one round)</span></div>
+</section>
+
+<!-- ============ 16 ARCHITECTURE ============ -->
+<section id="arch" hidden>
+<p class="kicker">Part F · Architectures and hardware</p>
+<h1>What is an architecture?</h1>
+<p class="intro">Every network is built from the same few parts: neurons, layers, bends. The <b>architecture</b> is the design: which kinds of layers you use, how many, and how they are joined. Think of LEGO: the same bricks can build a car, a house or a bridge. You pick the design that fits your <b>data</b>.</p>
+<div class="grid">
+<div class="card">
+<p class="lbl" style="margin-top:0">What kind of data do you have?</p>
+<div class="toggle archbtn" role="group" aria-label="Kind of data"><button data-arch="0" class="on">A table of numbers</button><button data-arch="1">A picture</button><button data-arch="2">Things in order</button><button data-arch="3">Text</button><button data-arch="4">A map, pixel by pixel</button></div>
+<div id="arInfo"></div>
+</div>
+<div class="card">
+<p class="lbl" style="margin-top:0">The design, from input to answer</p>
+<div id="arFlow" class="archflow"></div>
+<p class="small soft" id="arHow"></p>
+</div>
+</div>
+<div class="note"><b>Do I have to design one myself?</b> Usually not. Experts have already designed and trained famous architectures on millions of examples. You download one and retrain only its last layers on your own data. That saves a lot of time, data and computing power.<br><span class="tag">The names you’ll hear: <b class="term">architecture</b>, <b class="term">MLP</b>, <b class="term">CNN</b>, <b class="term">RNN</b>, <b class="term">LSTM</b>, <b class="term">Transformer</b>, <b class="term">U-Net</b>, <b class="term">transfer learning</b> (reusing a trained network)</span></div>
+</section>
+
+<!-- ============ 15 SHAPES ============ -->
+<section id="shapes" hidden>
+<p class="kicker">Part F · Architectures and hardware</p>
+<h1>Three architectures up close</h1>
+<p class="intro">On the last page you met the main architectures. Here you can try how three of them work inside, step by step, on taxi examples: a CNN reading a photo, an RNN reading traffic minute by minute, and a Transformer paying attention.</p>
+<div class="grid even">
+<div class="card">
+<h3>Pictures: a small window that slides</h3>
+<p class="soft small">To read a taxi’s number plate from a photo, the network slides a small 3 × 3 window over the picture. At each spot it multiplies and adds, just like a neuron, and writes down one number. This window looks for the edges of an upright line.</p>
+<div class="row"><button class="pri" id="shStep">Move the window</button><button id="shAll">Slide over everything</button><button id="shReset">Start again</button></div>
+<svg id="shSvg" viewBox="0 0 560 230" role="img" aria-label="A 7 by 7 picture, a 3 by 3 window, and the numbers the window writes down"></svg>
+<div id="shCalc"></div>
+<span class="tag">The name you’ll hear: <b class="term">CNN</b> (convolutional neural network)</span>
+</div>
+<div class="card">
+<h3>Things in order: reading with a memory</h3>
+<p class="soft small">To guess how late a ride will be, the network reads the traffic minute by minute (0 = empty roads, 10 = jam). After each minute it updates a running memory of how bad the traffic is.</p>
+<div class="row"><button class="pri" id="rnStep">Read the next minute</button><button id="rnReset">Start again</button></div>
+<div id="rnView"></div>
+<span class="tag">The name you’ll hear: <b class="term">RNN</b> (recurrent neural network)</span>
+<h3 style="margin-top:20px">Looking at everything at once</h3>
+<p class="soft small">Newer networks read all the minutes at the same time, and decide how much attention each minute deserves. Busy minutes get the most attention.</p>
+<div id="tfView"></div>
+<span class="tag">The name you’ll hear: <b class="term">Transformer</b> (attention). Chat assistants use this shape.</span>
+</div>
+</div>
+</section>
+
+<!-- ============ 16 HARDWARE ============ -->
+<section id="hardware" hidden>
+<p class="kicker">Part F · Architectures and hardware</p>
+<h1>Why deep learning needs special hardware</h1>
+<p class="intro">Training is the same small sum (multiply, then add) done billions of times. A normal processor (<b>CPU</b>) has a few strong workers. A graphics card (<b>GPU</b>) has thousands of simple workers that all do sums at the same time. For deep learning, thousands of simple workers win.</p>
+<div class="grid">
+<div class="card">
+<h3>How long would training take?</h3>
+<p class="soft small">Example: a well-known picture network (ResNet-50) needs about <b>12 billion sums</b> to learn from one photo.</p>
+<div class="sl"><label for="hwImg">Photos to learn from</label><output id="hwImgO"></output><input id="hwImg" type="range" min="0" max="4" step="1" value="2"></div>
+<div class="sl"><label for="hwEp">Rounds through all the photos</label><output id="hwEpO"></output><input id="hwEp" type="range" min="1" max="50" step="1" value="10"></div>
+<div id="hwCalc"></div>
+</div>
+<div class="card">
+<h3>The race</h3>
+<div id="hwRace"></div>
+<p class="small soft">Best-case times, using each chip’s top speed. Real training is often 2 to 3 times slower, but the gap between CPU and GPU stays just as big.</p>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Will the model fit in the GPU’s memory?</h3>
+<p class="soft small">Every number the model learns takes 4 bytes. Training needs about 4 times more room: the numbers themselves, their blame, and two extra notes the nudging keeps for each number.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Numbers it learns</th><th>Memory to use it</th><th>Memory to train it</th><th>Train on a T4 (16 GB, free on Colab)</th><th>Train on an A100 (80 GB)</th></tr></thead><tbody id="hwTab"></tbody></table></div>
+</div>
+<div class="note">Models too big for one GPU are trained on many GPUs (or Google’s TPUs) linked together in large computer clusters. That is what <b class="term">HPC</b> (high-performance computing) means for deep learning.<br><span class="tag">The names you’ll hear: <b class="term">CPU</b>, <b class="term">GPU</b>, <b class="term">TPU</b>, <b class="term">GPU memory (VRAM)</b>, <b class="term">HPC</b></span></div>
+</section>
+
+<!-- ============ 17 LIBRARIES ============ -->
+<section id="libs" hidden>
+<p class="kicker">Part G · From the lab to real code</p>
+<h1>The toolbox: Python libraries</h1>
+<p class="intro">Nobody writes the guessing, nudging and blame-sharing by hand. Free Python libraries do it for us. These are the ones you’ll meet in the notebooks.</p>
+<div class="cards" id="libCards"></div>
+</section>
+
+<!-- ============ 18 CODE ============ -->
+<section id="code" hidden>
+<p class="kicker">Part G · From the lab to real code</p>
+<h1>Our taxi in code</h1>
+<p class="intro">Here is the lab written as real Python. Each line does something you already did by hand. Click a page link to go back to it.</p>
+<div class="card">
+<h3>Traditional ML with scikit-learn</h3>
+<div class="code" id="cdA"></div>
+<p class="soft small">It finds Rs 10 per km and Rs 20 to get in, the same numbers the receipts gave us, and prices an 8 km ride at Rs 100.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Deep learning with Keras</h3>
+<div class="code" id="cdB"></div>
+<p class="lbl">What the model looks like</p>
+<div class="seqrow"><div><b>Input</b><small>3 numbers: km, rush, rain</small></div><span>→</span><div class="d"><b>Dense(16)</b><small>16 neurons + ReLU bend</small></div><span>→</span><div class="d"><b>Dense(16)</b><small>16 neurons + ReLU bend</small></div><span>→</span><div class="o"><b>Dense(1)</b><small>1 neuron: the fare</small></div></div>
+<p class="soft small" style="margin-top:4px">The whole row of boxes is the <b>Sequential</b> model: the ride’s numbers go in on the left and pass through each layer in turn.</p>
+<p class="lbl">What the words mean</p>
+<div class="scroll"><table class="words"><tbody>
+<tr><td><code>keras.Sequential([...])</code></td><td>A network made of layers in a line, one after another. The data goes through them in order. <b class="term">sequential</b></td><td><a href="#layers">page 9</a></td></tr>
+<tr><td><code>keras.Input(shape=(3,))</code></td><td>What goes in: 3 numbers for every ride.</td><td><a href="#deep">page 3</a></td></tr>
+<tr><td><code>layers.Dense(16)</code></td><td>One layer of 16 neurons. <b>Dense</b> means every neuron is joined to every number coming from the layer before, like the diagram on page 9. <b class="term">dense</b></td><td><a href="#layers">page 9</a></td></tr>
+<tr><td><code>activation="relu"</code></td><td>Give each neuron in this layer the bend: below zero becomes zero.</td><td><a href="#bend">page 8</a></td></tr>
+<tr><td><code>model.compile(...)</code></td><td>Choose how to measure wrongness (the loss) and how to step downhill (the optimizer and its step size).</td><td><a href="#valley">page 5</a></td></tr>
+<tr><td><code>model.fit(...)</code></td><td>Train: guess, measure, share the blame, nudge. Again and again, in small groups, for many rounds.</td><td><a href="#network">page 14</a></td></tr>
+<tr><td><code>model.predict(...)</code></td><td>Use the trained network on new rides.</td><td><a href="#normal">page 1</a></td></tr>
+</tbody></table></div>
+<p class="soft small"><b>model.fit</b> does pages 4 to 6 and 14 for you, thousands of times: guess, measure the wrongness, share the blame backwards, nudge every number.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Changing the question</h3>
+<div class="code" id="cdC"></div>
+</div>
+</section>
+
+<!-- ============ 19 NOTEBOOKS ============ -->
+<section id="notebooks" hidden>
+<p class="kicker">Part G · From the lab to real code</p>
+<h1>Example notebooks: real problems</h1>
+<p class="intro">Now the same ideas on real-life problems. Every notebook runs on a normal laptop, no GPU needed. Open it in Jupyter or Google Colab and run the cells from top to bottom.</p>
+<div class="cards" id="nbCards"></div>
+</section>
+
+
+<div class="foot"><button id="prev">← Back</button><button class="pri" id="next">Next →</button></div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(v,d=2)=>{const r=Number(v).toFixed(d);return (r.startsWith('-')?'−'+r.slice(1):r).replace(/^−(0(\.0*)?)$/,'$1')};
+const sig=z=>1/(1+Math.exp(-z));
+const chip=(v,cap='',c='')=>`<span class="chip ${c}"><b>${v}</b>${cap?`<small>${cap}</small>`:''}</span>`;
+const op=t=>`<span class="op">${t}</span>`;
+const eqn=(...p)=>`<div class="eqn">${p.join('')}</div>`;
+const lbl=t=>`<p class="lbl">${t}</p>`;
+const rs=(v,d=0)=>'Rs '+f(v,d);
+const RIDES=[[1,30],[2,40],[3,50],[4,60],[5,70]];
+
+/* ---------- pages + sidebar ---------- */
+const PG=[['start','Start',''],['normal','Normal programming','A'],['ml','Traditional machine learning','A'],['deep','Deep learning','A'],
+['wrong','How wrong is a guess?','B'],['valley','Which way to move?','B'],['byhand','One learning step by hand','B'],
+['neuron','One neuron','C'],['bend','Adding a bend','C'],['layers','Many neurons in layers','C'],
+['logit','The logit','D'],['squeeze','From logit to chance','D'],['choices','Picking one of many','D'],['ending','Which ending to use?','D'],
+['network','Training a network by hand','E'],['practice','Training in practice','E'],
+['arch','What is an architecture?','F'],['shapes','Three architectures up close','F'],['hardware','Special hardware','F'],
+['libs','Python libraries','G'],['code','Our taxi in code','G'],['notebooks','Example notebooks','G']];
+const PART={A:'From rules to learning',B:'How a computer learns',C:'Building a neural network',D:'Choosing answers',E:'Training a whole network',F:'Architectures and hardware',G:'From the lab to real code'};
+let nav='',lp='';
+PG.forEach(([id,t,p],i)=>{if(p&&p!==lp){nav+=`<div class="part">${p} · ${PART[p]}</div>`;lp=p}nav+=`<a href="#${id}" data-id="${id}"><i>${i||'·'}</i>${t}</a>`});
+$('nav').innerHTML=nav;
+const draws={};let cur='start';
+function show(id){
+  if(!PG.some(s=>s[0]===id))id='start';
+  cur=id;
+  PG.forEach(([s])=>$(s).hidden=s!==id);
+  document.querySelectorAll('#nav a').forEach(a=>a.dataset.id===id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const i=PG.findIndex(s=>s[0]===id);
+  $('prev').disabled=i===0;$('next').disabled=i===PG.length-1;
+  $('prev').textContent=i>0?`← ${PG[i-1][1]}`:'← Back';
+  $('next').textContent=i<PG.length-1?`${PG[i+1][1]} →`:'Next →';
+  $('side').classList.remove('open');$('menu').setAttribute('aria-expanded','false');
+  scrollTo(0,0);
+  draws[id]?.();
+}
+const go=d=>{const i=PG.findIndex(s=>s[0]===cur)+d;if(i>=0&&i<PG.length){location.hash=PG[i][0];scrollTo(0,0)}};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('menu').onclick=()=>{const o=$('side').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+
+/* ---------- helpers ---------- */
+function frame(svg,{x,y,ratio=.6,xt=[],yt=[],xl='',yl='',xtf=v=>f(v,Number.isInteger(v)?0:1),ytf=v=>v,zero=false}){
+  const W=Math.max(280,Math.round(svg.clientWidth||svg.parentNode.clientWidth||520)),H=Math.round(Math.min(Math.max(W*ratio,170),400));
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
+  const m={l:52,r:16,t:26,b:44};
+  const X=v=>m.l+(v-x[0])/(x[1]-x[0])*(W-m.l-m.r);
+  const Y=v=>H-m.b-(v-y[0])/(y[1]-y[0])*(H-m.t-m.b);
+  let s=yt.map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" class="gl"/>`).join('');
+  if(zero&&y[0]<0&&y[1]>0)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" class="zl"/>`;
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" class="ax"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}" class="ax"/>`;
+  s+=xt.map(t=>`<text x="${X(t)}" y="${H-m.b+18}" text-anchor="middle" class="tk">${xtf(t)}</text>`).join('');
+  s+=yt.map(t=>`<text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" class="tk">${ytf(t)}</text>`).join('');
+  if(xl)s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" class="al">${xl}</text>`;
+  if(yl)s+=`<text x="${m.l}" y="${m.t-10}" class="al">${yl}</text>`;
+  const clip=`<defs><clipPath id="${svg.id}c"><rect x="${m.l}" y="${m.t-2}" width="${W-m.l-m.r}" height="${H-m.t-m.b+2}"/></clipPath></defs>`;
+  return{W,H,X,Y,m,s:clip+s,cp:`clip-path="url(#${svg.id}c)"`};
+}
+const poly=(pts,c,extra='')=>`<polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="${c}" ${extra}/>`;
+const range=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
+function slider(id,fmt,cb){const el=$(id),o=$(id+'O');const u=()=>{o.textContent=fmt(+el.value);cb(+el.value)};el.addEventListener('input',u);return{el,set(v){el.value=v;u()},u}}
+function group(attr,cb){const bs=[...document.querySelectorAll(`[data-${attr}]`)];bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset[attr])})}
+/* receipts chart: real rides (yellow), a line (blue), gaps (coral), optional squares */
+function ridesChart(svg,m,c,o={}){
+  const xm=o.xmax||6,ym=o.ymax||100,step=ym>100?40:20;
+  const F=frame(svg,{x:[0,xm],y:[0,ym],ratio:o.ratio||.6,xt:range(0,xm,xm>6?xm/2:xm),yt:range(0,ym,ym/step),xl:'Distance (km)',yl:'Fare (Rs)'});
+  let s=F.s;
+  if(m!=null){
+    if(o.squares)s+=RIDES.map(([x,y])=>{const a=F.Y(y),b=F.Y(Math.max(0,Math.min(ym,m*x+c))),d=Math.abs(a-b);return `<rect x="${F.X(x)}" y="${Math.min(a,b)}" width="${d}" height="${d}" fill="var(--coral)" fill-opacity=".18" stroke="var(--coral)" stroke-opacity=".7" ${F.cp}/>`}).join('');
+    if(o.gaps!==false)s+=RIDES.map(([x,y])=>`<line x1="${F.X(x)}" x2="${F.X(x)}" y1="${F.Y(y)}" y2="${F.Y(Math.max(0,Math.min(ym,m*x+c)))}" stroke="var(--coral)" stroke-width="3" stroke-dasharray="5 4"/>`).join('');
+    s+=`<line x1="${F.X(0)}" y1="${F.Y(c)}" x2="${F.X(xm)}" y2="${F.Y(m*xm+c)}" class="cb" ${F.cp}/>`;
+  }
+  s+=RIDES.map(([x,y])=>`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="7" fill="var(--yellow)" stroke="var(--amber)" stroke-width="1.5"/>`).join('');
+  if(o.extra)s+=o.extra(F);
+  svg.innerHTML=s;return F;
+}
+
+/* ---------- 1 normal ---------- */
+{
+  let km=3;
+  function draw(){
+    const fare=20+10*km,max=170;
+    $('nEq').innerHTML=eqn(chip('Rs 20','to get in','y'),op('+'),chip('Rs 10','per km','y'),op('×'),chip(km+' km','distance'),op('='),chip(rs(fare),'fare','y big'));
+    let b=`<div class="seg y1" style="width:${20/max*100}%">20</div>`;
+    for(let i=0;i<km;i++)b+=`<div class="seg y2" style="width:${10/max*100}%">10</div>`;
+    $('nBar').innerHTML=b;
+  }
+  slider('nKm',v=>v+' km',v=>{km=v;draw()}).u();
+  draws.normal=draw;
+}
+
+/* ---------- 2 ml ---------- */
+{
+  $('mlRec').innerHTML=RIDES.map(([x,y],i)=>`<div class="receipt">Ride ${i+1}<br>${x} km<b>Rs ${y}</b></div>`).join('');
+  $('mlStep1').innerHTML=RIDES.slice(1).map(([x,y],i)=>eqn(chip(rs(y),x+' km','y'),op('−'),chip(rs(RIDES[i][1]),RIDES[i][0]+' km','y'),op('='),chip('Rs 10','1 km more','b'))).join('');
+  const pick=i=>{const [x,y]=RIDES[i];
+    $('mlStep2').innerHTML=eqn(chip(rs(y),'Ride '+(i+1)+' paid','y'),op('−'),chip(rs(x*10),x+' km × Rs 10','b'),op('='),chip('Rs 20','left over','y big'));
+    $('mlBar').innerHTML=`<div class="seg y1" style="width:${20/70*100}%">20</div>`+Array.from({length:x},()=>`<div class="seg bl" style="width:${10/70*100}%">10</div>`).join('');};
+  group('ride',v=>pick(+v));pick(2);
+  const GS=[[3,5],[6,10],[8,14],[9.5,18],[10,20]];
+  let n=0,m=null,c=0,found=false,nk=8;
+  function reset(){n=0;m=null;c=0;found=false;$('mlGo').disabled=false;$('mlGo').textContent='Make a guess'}
+  function draw(){
+    const old=F=>GS.slice(0,Math.max(0,n-1)).map(([a,b])=>`<line x1="${F.X(0)}" y1="${F.Y(b)}" x2="${F.X(12)}" y2="${F.Y(a*12+b)}" stroke="var(--blue)" stroke-opacity=".25" stroke-width="2" stroke-dasharray="6 5" ${F.cp}/>`).join('');
+    ridesChart($('mlSvg'),m,c,{xmax:12,ymax:160,gaps:!found,extra:F=>old(F)+(found?`<circle cx="${F.X(nk)}" cy="${F.Y(m*nk+c)}" r="9" fill="none" stroke="var(--blue)" stroke-width="3"/><text x="${F.X(nk)-12}" y="${F.Y(m*nk+c)-16}" text-anchor="end" class="lb">new ride: ${nk} km → ${rs(m*nk+c)}</text><circle cx="${F.X(0)}" cy="${F.Y(c)}" r="7" fill="var(--blue)"/><text x="${F.X(0)+12}" y="${F.Y(c)+22}" class="lb" style="fill:var(--blue)">0 km → ${rs(c)}: the fee to get in</text>`:'')});
+    if(!n){$('mlMsg').textContent='The computer knows nothing yet, so its first guess will be wild.';$('mlMsg').className='msg';$('mlFound').innerHTML='';}
+    else{const g=m*3+c,num=v=>f(v,v%1?1:0);
+      $('mlMsg').textContent='';$('mlMsg').className='msg';
+      $('mlFound').innerHTML=
+        lbl(`Guess ${n} of 5: the computer guesses`)+eqn(chip('Rs '+num(m),'per km','b'),chip('Rs '+num(c),'to get in','b'))+
+        lbl('Check: with this guess, what does a 3 km ride cost?')+eqn(chip('Rs '+num(c),'to get in','b'),op('+'),chip('Rs '+num(m),'per km','b'),op('×'),chip('3 km'),op('='),chip('Rs '+num(g),'its answer','b'))+
+        lbl('Compare with the real 3 km receipt')+eqn(chip('Rs '+num(g),'its answer','b'),op(found?'=':'≠'),chip('Rs 50','the receipt','y'))+
+        (found?`<p class="msg good">✓ Right! Both numbers are correct, and the line now goes through all five receipts. The same two numbers you found by subtracting.</p>`
+              :`<p class="msg bad">✗ Wrong. Rs ${num(g)} is less than Rs 50, so the guess is too small. The computer will try bigger numbers.</p>`);}
+    $('mlKm').disabled=!found;
+    $('mlNew').innerHTML=found?eqn(chip(rs(c,1),'to get in','b'),op('+'),chip(rs(m,1),'per km','b'),op('×'),chip(nk+' km'),op('='),chip(rs(m*nk+c),'its price','b big')):'<p class="soft">Let the computer find the two numbers first, then it can price a ride it has never seen.</p>';
+  }
+  $('mlGo').onclick=()=>{if(found)return;[m,c]=GS[n];n++;found=n===GS.length;$('mlGo').disabled=found;$('mlGo').textContent=found?'Found it':'Make a better guess';draw()};
+  $('mlReset').onclick=()=>{reset();draw()};
+  reset();slider('mlKm',v=>v+' km',v=>{nk=v;draw()}).u();draws.ml=draw;
+}
+
+/* ---------- 3 deep ---------- */
+{
+  let km=5,rush=0,rain=0;
+  function draw(){
+    const A=20+10*km,B=15*rush+15*rain,z=rush+rain-1,Cc=Math.max(0,z)*40,fare=A+B+Cc;
+    const yes=v=>v?'yes':'no';
+    let s='';
+    const In=[[70,55,km+' km','distance'],[70,150,yes(rush),'rush hour'],[70,245,yes(rain),'rain']],Hp=[[330,55,'Distance helper',A],[330,150,'Busy-time helper',B],[330,245,'Both-at-once helper',Cc]],Out=[565,150];
+    const wire=(a,b,on,col)=>`<line x1="${a[0]+38}" y1="${a[1]}" x2="${b[0]-80}" y2="${b[1]}" stroke="${on?col:'var(--line)'}" stroke-width="${on?3.5:2}"/>`;
+    s+=wire(In[0],Hp[0],1,'var(--yellow)');
+    s+=wire(In[1],Hp[1],rush,'var(--blue)')+wire(In[2],Hp[1],rain,'var(--blue)');
+    s+=wire(In[1],Hp[2],rush,'var(--coral)')+wire(In[2],Hp[2],rain,'var(--coral)');
+    const hc=['var(--yellow)','var(--blue)','var(--coral)'];
+    Hp.forEach((h,i)=>s+=`<line x1="${h[0]+80}" y1="${h[1]}" x2="${Out[0]-42}" y2="${Out[1]}" stroke="${h[3]?hc[i]:'var(--line)'}" stroke-width="${h[3]?3.5:2}"/>`);
+    In.forEach(([x,y,v,t])=>s+=`<circle cx="${x}" cy="${y}" r="36" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" class="lb">${v}</text><text x="${x}" y="${y+52}" text-anchor="middle" class="al">${t}</text>`);
+    Hp.forEach(([x,y,t,v],i)=>s+=`<rect x="${x-80}" y="${y-30}" width="160" height="60" rx="12" fill="var(--card2)" stroke="${v?hc[i]:'var(--line)'}" stroke-width="2"/><text x="${x}" y="${y-6}" text-anchor="middle" class="al">${t}</text><text x="${x}" y="${y+17}" text-anchor="middle" class="lb" style="fill:${v?['var(--amber)','var(--blue)','var(--coral)'][i]:'var(--soft)'}">+ Rs ${v}</text>`);
+    s+=`<circle cx="${Out[0]}" cy="${Out[1]}" r="42" fill="var(--yt)" stroke="var(--yellow)" stroke-width="3"/><text x="${Out[0]}" y="${Out[1]+6}" text-anchor="middle" class="lb" style="fill:var(--amber);font-size:17px">Rs ${fare}</text><text x="${Out[0]}" y="${Out[1]+60}" text-anchor="middle" class="al">fare</text>`;
+    $('dSvg').innerHTML=s;
+    const n=v=>v?'1':'0';
+    $('dCalc').innerHTML=
+      lbl('Distance helper')+eqn(chip('Rs 20','to get in'),op('+'),chip('Rs 10','per km'),op('×'),chip(km+' km'),op('='),chip(rs(A),'','y'))+
+      lbl('Busy-time helper')+eqn(chip('Rs 15'),op('×'),chip(n(rush),'rush hour'),op('+'),chip('Rs 15'),op('×'),chip(n(rain),'rain'),op('='),chip(rs(B),'','b'))+
+      lbl('Both-at-once helper (only switches on when both are yes)')+eqn(chip(n(rush),'rush hour'),op('+'),chip(n(rain),'rain'),op('−'),chip('1'),op('='),chip(f(z,0)),op('→'),chip(f(Math.max(0,z),0),z<0?'below 0, so 0':'kept'),op('×'),chip('Rs 40'),op('='),chip(rs(Cc),'','r'))+
+      lbl('Add up what the helpers say')+eqn(chip(rs(A),'distance','y'),op('+'),chip(rs(B),'busy time','b'),op('+'),chip(rs(Cc),'both at once','r'),op('='),chip(rs(fare),'fare','y big'))+
+      `<div class="fare"><div class="seg y1" style="width:${A/240*100}%">${A}</div>${B?`<div class="seg bl" style="width:${B/240*100}%">${B}</div>`:''}${Cc?`<div class="seg co" style="width:${Cc/240*100}%">${Cc}</div>`:''}</div>`;
+  }
+  slider('dKm',v=>v+' km',v=>{km=v;draw()}).u();
+  group('rush',v=>{rush=+v;draw()});group('rain',v=>{rain=+v;draw()});
+  draws.deep=draw;
+}
+
+/* ---------- 10 logit ---------- */
+{
+  slider('gFare',v=>'Rs '+v,v=>{
+    const lg=(v-100)/10;
+    $('gLogit').innerHTML=lbl('Turn the total into one raw score')+eqn(op('('),chip(rs(v),'network’s total','y'),op('−'),chip('Rs 100'),op(')'),op('÷'),chip('10'),op('='),chip(f(lg,1),'the logit','r big'))+
+      `<div class="lmeter"><div class="lzero"></div><div class="ldot" style="left:${(Math.max(-10,Math.min(10,lg))+10)/20*100}%"></div></div><div class="lscale"><span>−10 · leans “no”</span><span>0 · 50/50</span><span>+10 · leans “yes”</span></div>`+
+      `<p class="msg ${lg>0?'good':lg<0?'bad':''}">${lg>0?'Above 0: it leans towards “yes”, the ride costs more than Rs 100.':lg<0?'Below 0: it leans towards “no”, the ride costs Rs 100 or less.':'Exactly 0: it can’t decide, 50/50.'}</p>`;
+  }).u();
+}
+
+/* ---------- learning outcomes ---------- */
+{
+  const OUT={
+    normal:'In normal programming, a person writes the rule and the computer only follows it. This works only when someone already knows the rule.',
+    ml:'In traditional machine learning, nobody gives the computer the rule. It finds the rule’s numbers (price per km and fee to get in) from old examples, by guessing, checking and guessing again.',
+    deep:'Deep learning splits a hard job between many small helpers and adds up their answers. That lets it follow mixes, like rush hour and rain together, that one straight rule can’t.',
+    wrong:'The gap between a guess and the real answer is the <b class="term">error</b>. To judge a guess, the computer squares every error and takes the average (<b class="term">mean squared error</b>). That one number is the wrongness score (<b class="term">loss</b>): lower is better, and 0 means a perfect guess.',
+    valley:'The computer feels the <b class="term">slope</b> with rise ÷ run, and steps the way the loss goes down. The step size (<b class="term">learning rate</b>) decides how far it moves: too small is slow, too big jumps over the bottom. Stepping downhill again and again is <b class="term">gradient descent</b>.',
+    byhand:'Learning is the same small step repeated: guess, measure the wrongness, nudge every number a little downhill. One round through all the receipts is an <b class="term">epoch</b>. After enough rounds, it finds Rs 10 per km and Rs 20 to get in.',
+    neuron:'A neuron multiplies each input by a <b class="term">weight</b>, adds them up, and adds a starting value (<b class="term">bias</b>). It is the same rule as in traditional ML, but with more than one input.',
+    bend:'A bend, called an <b class="term">activation function</b> (“below zero becomes zero”), lets a neuron stay flat and then start climbing. With bends, many neurons together can follow curved, real-life rules.',
+    layers:'Neurons side by side make a <b class="term">layer</b>, and layers one after another make a <b class="term">network</b>. When every neuron is joined to everything in the layer before, it’s a <b class="term">dense</b> layer. Layers in a simple line, used in order, make a <b class="term">sequential</b> model. Every line is a number the network must learn, so bigger networks have many more numbers to learn.',
+    logit:'For a yes-or-no question, the network’s raw total at the end is called the <b class="term">logit</b>. Above 0 it leans towards “yes”, below 0 towards “no”.',
+    squeeze:'The <b class="term">sigmoid</b> squeezes any logit into a chance between 0% and 100%. A logit of 0 becomes 50%, and the network says “yes” above 50%. Any yes-or-no question is called <b class="term">binary classification</b>.',
+    choices:'When there are many possible answers, the network gives one logit for each. <b class="term">Softmax</b> turns them into chances that add up to 100%, and the biggest one wins. Picking one of many answers is called <b class="term">multi-class classification</b>.',
+    ending:'Match the ending to the question. A number (<b class="term">regression</b>): one neuron and no activation. Yes or no (<b class="term">binary classification</b>): one neuron with <b class="term">sigmoid</b>. One of many (<b class="term">multi-class classification</b>): one neuron per answer with <b class="term">softmax</b>. The middle layers always use <b class="term">ReLU</b>.',
+    network:'A whole network learns in four steps: work out the answer, check the error, share the blame backwards (<b class="term">backpropagation</b>), and nudge every weight. Repeating this pushes the answer towards the right one.',
+    practice:'Always test on examples the computer has never seen. A small error on learned examples but a big error on new ones means it memorised (<b class="term">overfitting</b>). Real training feeds examples in small groups (<b class="term">batches</b>) over many rounds (<b class="term">epochs</b>).',
+    shapes:'Different data needs a different architecture: sliding windows (<b class="term">CNNs</b>) for pictures, a running memory (<b class="term">RNNs</b>) for things in order, and attention (<b class="term">Transformers</b>) for looking at everything at once.',
+    arch:'An <b class="term">architecture</b> is the design of a network: which layers, how many, and how they are joined. Pick it to match your data: dense layers (<b class="term">MLP</b>) for tables, <b class="term">CNN</b> for pictures, <b class="term">RNN</b> or <b class="term">LSTM</b> for things in order, <b class="term">Transformer</b> for text, <b class="term">U-Net</b> for pixel-by-pixel maps. You can often reuse a famous trained one (<b class="term">transfer learning</b>).',
+    hardware:'Training is billions of simple multiply-and-add sums. <b class="term">GPUs</b> do thousands of them at once, so they train far faster than <b class="term">CPUs</b>. The model also has to fit in the GPU’s memory, and very big models need many GPUs linked together (<b class="term">HPC</b>).',
+    libs:'You don’t code the learning by hand. NumPy and pandas hold the data, scikit-learn does traditional ML, and Keras or PyTorch build and train neural networks.',
+    code:'Every idea in this lab is one line of real code. <b class="term">Sequential</b> lines the layers up one after another. Each <b class="term">Dense</b> line is one layer whose neurons are joined to everything before it. Then compile picks the loss and step size, fit trains, and predict uses it.',
+    notebooks:'The same steps solve real problems: reading digits, estimating forest biomass from satellite data, mapping land cover and water, and measuring your hardware. Deep learning isn’t always the winner, so compare it with simpler methods.'
+  };
+  for(const [id,t] of Object.entries(OUT))$(id).insertAdjacentHTML('beforeend',`<div class="learned"><span class="ck" aria-hidden="true">✓</span><div><p class="lt">What you learned</p><p>${t}</p></div></div>`);
+}
+
+/* ---------- 5 wrong ---------- */
+{
+  let m=8,c=10;
+  function draw(){
+    ridesChart($('wSvg'),m,c,{squares:true});
+    const G=RIDES.map(([x,y])=>{const p=m*x+c;return[x,y,p,p-y,(p-y)**2]}),tot=G.reduce((a,r)=>a+r[4],0);
+    $('wRows').innerHTML=G.map(([x,y,p,g,sq])=>`<div class="brow"><span>${x} km: ${f(p,0)} − ${y} = ${(g>0?'+':'')+f(g,0)}</span><div class="track"><div class="bar" style="width:${Math.min(100,sq/900*100)}%"></div></div><b>${f(sq,0)}</b></div>`).join('');
+    $('wAvg').innerHTML=eqn(op('('),...G.map((r,i)=>(i?op('+'):'')+chip(f(r[4],0),'','r')),op(')'),op('÷'),chip('5','rides'),op('='),chip(f(tot/5,1),'wrongness score','r big'));
+  }
+  const sm=slider('wm',v=>rs(v,1),v=>{m=v;draw()}),sc=slider('wc',v=>rs(v),v=>{c=v;draw()});sm.u();sc.u();
+  const GS2=[[3,5],[6,10],[8,14],[9.5,18],[10,20]];
+  group('wg',v=>{sm.set(GS2[+v][0]);sc.set(GS2[+v][1])});
+  draws.wrong=draw;
+}
+
+/* ---------- 6 valley ---------- */
+{
+  let step=.03,path=[4];
+  const L=m=>RIDES.reduce((a,[x,y])=>a+(m*x+20-y)**2,0)/5;
+  const blown=m=>!isFinite(m)||m<-.5||m>20.5;
+  /* feel the slope: loss Rs 1 lower and Rs 1 higher, rise ÷ run (numbers rounded the way they are shown) */
+  const feel=m=>{const d=Number.isInteger(m)?0:2,r=v=>d?Math.round(v*10)/10:Math.round(v),La=r(L(m-1)),Lb=r(L(m+1)),rise=r(Lb-La);return{d,a0:m-1,b0:m+1,La,Lb,rise,sl:rise/2}};
+  const g=(v,d)=>f(v,d?1:0);
+  function draw(){
+    const m=path[path.length-1],bad=blown(m),Fe=bad?null:feel(m);
+    const F=frame($('vSvg'),{x:[0,20],y:[0,1200],ratio:.62,xt:[0,5,10,15,20],yt:[0,300,600,900,1200],xtf:v=>v===10?'Rs 10 (best)':'Rs '+v,xl:'Price per km the computer tries',yl:'Loss'});
+    let s=F.s+poly(range(0,20,120).map(t=>[F.X(t),F.Y(L(t))]),'cb');
+    const vis=path.filter(w=>!blown(w));
+    if(vis.length>1)s+=poly(vis.map(w=>[F.X(w),F.Y(L(w))]),'cr');
+    s+=vis.slice(0,-1).map(w=>`<circle cx="${F.X(w)}" cy="${F.Y(L(w))}" r="4" fill="var(--coral)"/>`).join('');
+    if(Fe){
+      const{a0,b0}=Fe,ya=F.Y(L(a0)),yb=F.Y(L(b0)),lab='font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:5px';
+      s+=`<line x1="${F.X(a0)}" y1="${ya}" x2="${F.X(b0)}" y2="${ya}" stroke="var(--blue)" stroke-width="4"/>`;
+      s+=`<line x1="${F.X(b0)}" y1="${ya}" x2="${F.X(b0)}" y2="${yb}" stroke="var(--coral)" stroke-width="4"/>`;
+      if(Math.abs(ya-yb)>14)s+=`<text x="${F.X(b0)+8}" y="${(ya+yb)/2+4}" class="tk" style="fill:var(--coral);${lab}">rise</text>`;
+      s+=`<text x="${F.X(m)}" y="${ya+(yb<ya?18:-8)}" text-anchor="middle" class="tk" style="fill:var(--blue);${lab}">run</text>`;
+      s+=[a0,b0].map(x=>`<circle cx="${F.X(x)}" cy="${F.Y(L(x))}" r="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`).join('');
+      s+=`<circle cx="${F.X(m)}" cy="${F.Y(L(m))}" r="9" fill="var(--yellow)" stroke="var(--amber)" stroke-width="2"/>`;
+    }
+    $('vSvg').innerHTML=s;
+    $('vM').textContent=bad?'?':rs(m,Number.isInteger(m)?0:2);$('vL').textContent=bad?'huge':f(L(m),Number.isInteger(m)?0:1);$('vN').textContent=path.length-1;
+    if(bad){$('vCalc').innerHTML='';}else{
+      const{d,a0,b0,La,Lb,rise,sl}=Fe,flat=Math.abs(sl)<.05,nm=m-step*sl;
+      $('vCalc').innerHTML=lbl('1 · Feel the slope = rise ÷ run (try Rs 1 lower and Rs 1 higher)')+
+        eqn(op('('),chip(g(Lb,d),'loss at '+rs(b0,d)),op('−'),chip(g(La,d),'loss at '+rs(a0,d)),op(')'),op('÷'),chip('2','run','b'),op('='),chip(f(sl,d?(Number.isInteger(Math.round(sl*100)/10)?1:2):0),'slope',flat?'g':'r'))+
+        lbl('2 · Which way is downhill?')+
+        `<p class="small">${flat?'<b>Flat.</b> This is the bottom, so there is nowhere lower to go.':sl<0?'<b>Negative slope:</b> the loss falls to the right. So <b>raise</b> the price.':'<b>Positive slope:</b> the loss falls to the left. So <b>lower</b> the price.'}</p>`+
+        lbl('3 · Take the step')+
+        eqn(chip(rs(m,d),'price now','b'),op('−'),chip(f(step,3),'step size'),op('×'),chip(f(sl,d?(Number.isInteger(Math.round(sl*100)/10)?1:2):0),'slope','r'),op('='),chip(rs(nm,2),'new price','b'))+
+        `<p class="small soft">Steep slope, big move. Gentle slope, small move. So the steps shrink by themselves near the bottom.</p>`;
+    }
+    const n=path.length-1,up=n>0&&(bad||L(m)>L(path[0])+1e-9);
+    $('vMsg').textContent=up?'Too big! It jumps right over the bottom and lands higher each time. It will never get there.':L(m)<.01?`You reached the bottom: about Rs 10 per km, in ${n} steps.`:n===0?'Press “Take one step”.':step<.01?'Small steps: safe, but very slow. It needs about 46 steps.':'Going downhill. Good steps get there in about 5.';
+    $('vMsg').className='msg'+(up?' bad':L(m)<.01?' good':'');
+    $('vOne').disabled=$('vTen').disabled=bad;
+  }
+  const one=()=>{const m=path[path.length-1];if(!blown(m))path.push(m-step*feel(m).sl)};
+  $('vOne').onclick=()=>{one();draw()};$('vTen').onclick=()=>{for(let i=0;i<10;i++)one();draw()};
+  $('vReset').onclick=()=>{path=[4];draw()};
+  group('step',v=>{step=+v;path=[4];draw()});
+  draws.valley=draw;
+}
+
+/* ---------- 7 by hand ---------- */
+{
+  let m=8,c=10,n=0,k=0,snap=null,hist=[],timer=null;
+  const mse=()=>RIDES.reduce((a,[x,y])=>a+(m*x+c-y)**2,0)/5;
+  hist=[mse()];
+  function steps(){
+    const s=snap||{m,c},g=s.m*3+s.c,e=g-50,dm=2*e*3,dc=2*e,nm=s.m-.01*dm,nc=s.c-.01*dc;
+    const T=['Guess','Measure the error','Which way, and how much?','Nudge'];
+    const B=[eqn(chip(rs(s.m,2),'per km','b'),op('×'),chip('3 km'),op('+'),chip(rs(s.c,2),'to get in','b'),op('='),chip(rs(g,2),'guess','b')),
+      eqn(chip(rs(g,2),'guess','b'),op('−'),chip('Rs 50','real','y'),op('='),chip(f(e,2),e<0?'too low':'too high','r'))+`<span class="small soft">Wrongness: ${f(e,2)} × ${f(e,2)} = ${f(e*e,1)}</span>`,
+      `<span class="small soft">${e<0?'Too low, so both numbers must go up.':'Too high, so both numbers must go down.'} Each one’s slope says how much:</span>`+eqn(chip('2 × '+f(e,1)+' × 3',''),op('='),chip(f(dm,1),'slope for price per km','r'))+eqn(chip('2 × '+f(e,1),''),op('='),chip(f(dc,1),'slope for fee to get in','r')),
+      `<span class="small soft">Step size 0.01: new = old − 0.01 × slope</span>`+eqn(chip(rs(nm,2),'per km','b'),chip(rs(nc,2),'to get in','b'))+eqn(chip(rs(nm*3+nc,2),'new guess for 3 km','b'),op('→'),chip('closer to Rs 50','','g'))];
+    $('hSteps').innerHTML=T.map((t,i)=>`<li class="${i<k?'':'off'}"><b>${t}</b>${i<k?B[i]:''}</li>`).join('');
+    $('hNext').textContent=k>=4?'Do another nudge':'Show the next step';
+  }
+  function draw(){
+    steps();
+    ridesChart($('hSvg'),m,c);
+    const L=mse();
+    $('hC').textContent=rs(c,2);$('hM').textContent=rs(m,2);$('hL').textContent=f(L,L<1?3:1);$('hN').textContent=n;
+    const G=frame($('hHist'),{x:[0,Math.max(10,hist.length-1)],y:[0,300],ratio:.28,yt:[0,100,200,300],xt:[0,Math.max(10,hist.length-1)],xl:'rounds',yl:'wrongness'});
+    $('hHist').innerHTML=G.s+poly(hist.map((v,i)=>[G.X(i),G.Y(Math.min(300,v))]),'cr');
+    $('hMsg').textContent=L<1e-4?'Found it: Rs 20 to get in, Rs 10 per km. Nobody told it these numbers.':n?'Wrongness is falling. The last bit is slow, so keep going.':'';
+    $('hMsg').className='msg'+(L<1e-4?' good':'');
+  }
+  const stop=()=>{clearInterval(timer);timer=null;$('hRun').textContent='Keep nudging'};
+  const nudge=()=>{let gm=0,gc=0;RIDES.forEach(([x,y])=>{const e=m*x+c-y;gm+=2*e*x/5;gc+=2*e/5});m-=.03*gm;c-=.03*gc;n++;hist.push(mse())};
+  $('hNext').onclick=()=>{stop();if(k>=4){k=0;snap=null}if(k===0)snap={m,c};k++;if(k===4){const e=snap.m*3+snap.c-50;m=snap.m-.01*2*e*3;c=snap.c-.01*2*e;n++;hist.push(mse())}draw()};
+  $('hOne').onclick=()=>{stop();k=0;snap=null;nudge();draw()};
+  $('hRun').onclick=()=>{if(timer){stop();return}k=0;snap=null;$('hRun').textContent='Stop';timer=setInterval(()=>{for(let i=0;i<10;i++)nudge();if(mse()<1e-4)stop();draw()},40)};
+  $('hReset').onclick=()=>{stop();m=8;c=10;n=0;k=0;snap=null;hist=[mse()];draw()};
+  draws.byhand=draw;
+}
+
+/* ---------- 8 neuron ---------- */
+{
+  const S={km:5,min:4,pk:10,pm:2,b:20};
+  function draw(){
+    const a=S.pk*S.km,w=S.pm*S.min,fare=a+w+S.b;
+    let s='';
+    s+=`<line x1="96" y1="65" x2="268" y2="118" stroke="var(--blue)" stroke-width="4"/><line x1="96" y1="190" x2="268" y2="137" stroke="var(--coral)" stroke-width="4"/>`;
+    s+=`<line x1="300" y1="20" x2="300" y2="82" stroke="var(--yellow)" stroke-width="3"/><line x1="342" y1="125" x2="440" y2="125" stroke="var(--soft)" stroke-width="3"/>`;
+    s+=`<circle cx="60" cy="65" r="36" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="60" y="70" text-anchor="middle" class="lb">${S.km} km</text><text x="60" y="122" text-anchor="middle" class="al">distance</text>`;
+    s+=`<circle cx="60" cy="190" r="36" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="60" y="195" text-anchor="middle" class="lb">${S.min} min</text><text x="60" y="244" text-anchor="middle" class="al">waiting</text>`;
+    s+=`<text x="180" y="76" text-anchor="middle" class="lb" style="fill:var(--blue)">× Rs ${S.pk}</text><text x="180" y="192" text-anchor="middle" class="lb" style="fill:var(--coral)">× Rs ${S.pm}</text>`;
+    s+=`<text x="312" y="18" class="lb" style="fill:var(--amber)">+ Rs ${S.b} to get in</text>`;
+    s+=`<circle cx="300" cy="125" r="42" fill="var(--card2)" stroke="var(--ink)" stroke-width="2"/><text x="300" y="130" text-anchor="middle" class="lb">add up</text>`;
+    s+=`<circle cx="500" cy="125" r="50" fill="var(--yt)" stroke="var(--yellow)" stroke-width="3"/><text x="500" y="131" text-anchor="middle" class="lb" style="fill:var(--amber);font-size:18px">Rs ${f(fare,0)}</text><text x="500" y="196" text-anchor="middle" class="al">fare</text>`;
+    $('uSvg').innerHTML=s;
+    $('uEq').innerHTML=eqn(chip(rs(S.pk),'per km','b'),op('×'),chip(S.km+' km'),op('+'),chip(rs(S.pm,S.pm%1?1:0),'per minute','r'),op('×'),chip(S.min+' min'),op('+'),chip(rs(S.b),'to get in','y'),op('='),chip(rs(fare),'fare','y big'));
+    const max=Math.max(fare,1);
+    $('uBar').innerHTML=(S.b?`<div class="seg y1" style="width:${S.b/max*100}%">${S.b}</div>`:'')+(a?`<div class="seg bl" style="width:${a/max*100}%">${a}</div>`:'')+(w?`<div class="seg co" style="width:${w/max*100}%">${f(w,0)}</div>`:'');
+  }
+  slider('ukm',v=>v+' km',v=>{S.km=v;draw()}).u();slider('umin',v=>v+' min',v=>{S.min=v;draw()}).u();
+  slider('upk',v=>rs(v),v=>{S.pk=v;draw()}).u();slider('upm',v=>rs(v,1),v=>{S.pm=v;draw()}).u();slider('ub',v=>rs(v),v=>{S.b=v;draw()}).u();
+  draws.neuron=draw;
+}
+
+/* ---------- 9 bend ---------- */
+{
+  let t=3;
+  function draw(){
+    const d=t-5,kept=Math.max(0,d),ch=2*kept;
+    const F=frame($('bSvg'),{x:[0,20],y:[-12,32],ratio:.55,xt:[0,5,10,15,20],yt:[-10,0,10,20,30],zero:true,xl:'Waiting time (minutes)',yl:'Waiting charge (Rs)',ytf:v=>f(v,0)});
+    let s=F.s;
+    s+=`<line x1="${F.X(0)}" y1="${F.Y(-10)}" x2="${F.X(20)}" y2="${F.Y(30)}" class="cr" stroke-dasharray="7 6"/>`;
+    s+=poly([[F.X(0),F.Y(0)],[F.X(5),F.Y(0)],[F.X(20),F.Y(30)]],'cb');
+    s+=`<text x="${F.X(5.6)}" y="${F.Y(-8)}" class="al" style="fill:var(--coral)">no bend: below zero, the taxi would pay you</text>`;
+    s+=`<text x="${F.X(4.7)}" y="${F.Y(0)-10}" text-anchor="end" class="al">the bend →</text>`;
+    if(d<0)s+=`<circle cx="${F.X(t)}" cy="${F.Y(2*d)}" r="6" fill="none" stroke="var(--coral)" stroke-width="2"/>`;
+    s+=`<circle cx="${F.X(t)}" cy="${F.Y(ch)}" r="9" fill="var(--yellow)"/>`;
+    $('bSvg').innerHTML=s;
+    $('bEq').innerHTML=lbl('1 · Take away the free minutes')+eqn(chip(t+' min','waiting'),op('−'),chip('5','free'),op('='),chip(f(d,0),'',d<0?'r':''))+
+      lbl('2 · The bend')+eqn(chip(f(d,0)),op('→'),chip(f(kept,0),d<0?'below 0, so use 0':'0 or more, keep it','b'))+
+      lbl('3 · Charge')+eqn(chip(f(kept,0),'paid minutes','b'),op('×'),chip('Rs 2','per minute'),op('='),chip(rs(ch),'waiting charge','y big'));
+    $('bMsg').textContent=d<0?`Without the bend the charge would be ${rs(2*d)}. The bend makes it Rs 0.`:d===0?'Exactly at the bend.':'Past the free minutes, so you pay.';
+  }
+  slider('bMin',v=>v+' min',v=>{t=v;draw()}).u();
+  draws.bend=draw;
+}
+
+/* ---------- 9 layers ---------- */
+{
+  let L=1,N=3;
+  function draw(){
+    const cols=[3,...Array(L).fill(N),1],W=640,H=300,xs=cols.map((_,i)=>60+i*(W-120)/(cols.length-1));
+    const ys=n=>Array.from({length:n},(_,j)=>H/2+(j-(n-1)/2)*Math.min(52,(H-40)/Math.max(1,n-1)));
+    let s='';
+    for(let i=0;i<cols.length-1;i++)for(const a of ys(cols[i]))for(const c of ys(cols[i+1]))s+=`<line x1="${xs[i]}" y1="${a}" x2="${xs[i+1]}" y2="${c}" stroke="var(--soft)" stroke-opacity=".45" stroke-width="1.3"/>`;
+    const inl=['km','rush','rain'];
+    cols.forEach((n,i)=>ys(n).forEach((y,j)=>{const inp=i===0,out=i===cols.length-1;
+      s+=`<circle cx="${xs[i]}" cy="${y}" r="${inp||out?20:15}" fill="${inp?'var(--card2)':out?'var(--yt)':'var(--bt)'}" stroke="${inp?'var(--soft)':out?'var(--yellow)':'var(--blue)'}" stroke-width="2.5"/>`;
+      if(inp)s+=`<text x="${xs[i]}" y="${y+4}" text-anchor="middle" class="tk" style="fill:var(--ink);font-weight:600">${inl[j]}</text>`;
+      if(out)s+=`<text x="${xs[i]}" y="${y+4}" text-anchor="middle" class="tk" style="fill:var(--amber);font-weight:700">fare</text>`;}));
+    cols.forEach((n,i)=>s+=`<text x="${xs[i]}" y="${H/2+(Math.max(...cols)-1)/2*Math.min(52,(H-40)/Math.max(1,Math.max(...cols)-1))+44}" text-anchor="middle" class="al">${i===0?'input layer':i===cols.length-1?'output layer':'hidden layer '+i}</text>`);
+    const half=(Math.max(...cols)-1)/2*Math.min(52,(H-40)/Math.max(1,Math.max(...cols)-1));
+    $('lySvg').setAttribute('viewBox',`0 ${H/2-half-30} 640 ${2*half+86}`);
+    $('lySvg').innerHTML=s;
+    let tot=0,rows='';
+    for(let i=0;i<cols.length-1;i++){const a=cols[i],c=cols[i+1],k=a*c+c;tot+=k;
+      rows+=eqn(chip(a,i===0?'inputs':'neurons'),op('×'),chip(c,i===cols.length-2?'output':'neurons'),op('+'),chip(c,'biases'),op('='),chip(k,'numbers','b'));}
+    $('lyCalc').innerHTML=rows+eqn(chip(tot,'numbers to learn in total','b big'));
+  }
+  slider('lyL',v=>v,v=>{L=v;draw()}).u();slider('lyN',v=>v,v=>{N=v;draw()}).u();
+  draws.layers=draw;
+}
+
+/* ---------- 11 squeeze ---------- */
+{
+  let fare=85;
+  $('sqTab').innerHTML=[-4,-1.5,0,1.5,4].map(l=>`<tr><td>${f(l,1)}</td><td><b style="color:var(--blue)">${f(sig(l)*100,1)}%</b></td></tr>`).join('');
+  function draw(){
+    const lg=(fare-100)/10,ex=Math.exp(-lg),p=1/(1+ex),pc=p*100;
+    $('sqCalc').innerHTML=lbl('1 · The logit (page 10)')+eqn(op('('),chip(rs(fare),'network’s total','y'),op('−'),chip('Rs 100'),op(')'),op('÷'),chip('10'),op('='),chip(f(lg,1),'logit','r'))+
+      lbl('2 · Squeeze it')+eqn(chip(`e<sup>${f(-lg,1)}</sup>`,'e to the power of minus the logit'),op('='),chip(f(ex,ex<.1?4:2)))+
+      eqn(chip('1'),op('÷'),op('('),chip('1'),op('+'),chip(f(ex,ex<.1?4:2)),op(')'),op('='),chip(f(pc,pc>99.9||pc<.1?2:1)+'%','chance of “yes”','b big'))+
+      lbl('3 · Answer')+eqn(chip(pc>50?'yes':pc<50?'no':'50/50',pc>50?'over 50%':pc<50?'under 50%':'exactly 50%',pc>50?'g':'r'));
+    const F=frame($('sqSvg'),{x:[-10,10],y:[0,1],ratio:.55,xt:[-10,-5,0,5,10],yt:[0,.25,.5,.75,1],ytf:v=>f(v*100,0)+'%',xl:'logit',yl:'chance of “yes”'});
+    $('sqSvg').innerHTML=F.s+`<line x1="${F.m.l}" x2="${F.W-F.m.r}" y1="${F.Y(.5)}" y2="${F.Y(.5)}" class="zl"/><line x1="${F.X(0)}" x2="${F.X(0)}" y1="${F.m.t}" y2="${F.H-F.m.b}" class="zl"/>`+poly(range(-10,10,160).map(t=>[F.X(t),F.Y(sig(t))]),'cb')+
+      `<line x1="${F.X(lg)}" x2="${F.X(lg)}" y1="${F.Y(0)}" y2="${F.Y(p)}" stroke="var(--coral)" stroke-dasharray="4 4"/><circle cx="${F.X(lg)}" cy="${F.Y(p)}" r="9" fill="var(--yellow)" stroke="var(--amber)" stroke-width="2"/>`;
+  }
+  slider('sqFare',v=>'Rs '+v,v=>{fare=v;draw()}).u();
+  draws.squeeze=draw;
+}
+
+/* ---------- 12 choices ---------- */
+{
+  const NM=['Bike','Car','Van'],Z=[2,1,0];
+  function draw(){
+    const E=Z.map(Math.exp),T=E.reduce((a,b)=>a+b,0),P=E.map(e=>e/T),best=P.indexOf(Math.max(...P));
+    $('chCalc').innerHTML=lbl('1 · Make every logit positive: e to the power of the logit')+
+      Z.map((z,i)=>eqn(chip(NM[i]),op(':'),chip(`e<sup>${f(z,1)}</sup>`),op('='),chip(f(E[i],2),'','b'))).join('')+
+      lbl('2 · Add them up')+eqn(...E.map((e,i)=>(i?op('+'):'')+chip(f(e,2),'','b')),op('='),chip(f(T,2),'total'))+
+      lbl('3 · Divide each by the total')+
+      Z.map((z,i)=>`<div class="brow"><span>${NM[i]}: ${f(E[i],2)} ÷ ${f(T,2)}</span><div class="track"><div class="bar ${i===best?'bl':''}" style="width:${P[i]*100}%;${i===best?'':'background:var(--soft);opacity:.5'}"></div></div><b>${f(P[i]*100,1)}%</b></div>`).join('')+
+      eqn(chip(f(P.reduce((a,b)=>a+b,0)*100,0)+'%','all three added up'),op('→'),chip(NM[best],'it picks','g big'));
+  }
+  [0,1,2].forEach(i=>slider('ch'+i,v=>f(v,1),v=>{Z[i]=v;draw()}).u());
+  draws.choices=draw;
+}
+
+/* ---------- 13 ending ---------- */
+{
+  const draw=(id,n,act,ans)=>{
+    const ys=k=>Array.from({length:k},(_,j)=>60+(j-(k-1)/2)*30);let s='';
+    for(const a of ys(3))for(const b of ys(3))s+=`<line x1="18" y1="${a}" x2="72" y2="${b}" stroke="var(--line)" stroke-width="1.5"/>`;
+    for(const a of ys(3))for(const b of ys(n))s+=`<line x1="72" y1="${a}" x2="128" y2="${b}" stroke="var(--line)" stroke-width="1.5"/>`;
+    s+=ys(3).map(y=>`<circle cx="18" cy="${y}" r="8" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/>`).join('');
+    s+=ys(3).map(y=>`<circle cx="72" cy="${y}" r="9" fill="var(--bt)" stroke="var(--blue)" stroke-width="2"/>`).join('');
+    s+=`<text x="72" y="114" text-anchor="middle" class="tk">ReLU</text>`;
+    s+=ys(n).map(y=>`<circle cx="128" cy="${y}" r="10" fill="var(--yt)" stroke="var(--yellow)" stroke-width="2.5"/>`).join('');
+    if(act){s+=`<line x1="140" y1="60" x2="154" y2="60" stroke="var(--soft)" stroke-width="2"/><rect x="154" y="46" width="74" height="28" rx="8" fill="var(--bt)" stroke="var(--blue)"/><text x="191" y="65" text-anchor="middle" class="tk" style="fill:var(--blue);font-weight:700">${act}</text>`;}
+    else s+=`<text x="146" y="65" class="tk" style="fill:var(--ink);font-weight:600">→ ${ans}</text>`;
+    $(id).innerHTML=s;
+  };
+  draw('enS0',1,'','the fare');draw('enS1',1,'sigmoid');draw('enS2',3,'softmax');
+}
+
+/* ---------- 11 network ---------- */
+{
+  const x=[1,2],y=1,eta=.2;let N,ph,G,hist,n;
+  function reset(){N={W:[[.2,.3],[.4,-.1]],b1:[.1,.2],V:[.4,-.5],b2:-.3};ph=0;G=null;n=0;fw();hist=[N.c.p]}
+  function fw(){const z=N.W.map((r,j)=>r[0]*x[0]+r[1]*x[1]+N.b1[j]),h=z.map(v=>Math.max(0,v)),q=N.V[0]*h[0]+N.V[1]*h[1]+N.b2,p=sig(q);return N.c={z,h,q,p}}
+  function bp(){const c=N.c,d2=c.p-y,dV=c.h.map(v=>d2*v),dh=N.V.map((v,j)=>d2*v*(c.z[j]>0?1:0)),dW=dh.map(d=>[d*x[0],d*x[1]]);return G={d2,dV,db2:d2,dh,dW,db1:dh}}
+  function up(){N.old=JSON.parse(JSON.stringify({W:N.W,b1:N.b1,V:N.V,b2:N.b2}));N.W=N.W.map((r,j)=>r.map((v,i)=>v-eta*G.dW[j][i]));N.b1=N.b1.map((v,j)=>v-eta*G.db1[j]);N.V=N.V.map((v,j)=>v-eta*G.dV[j]);N.b2-=eta*G.db2;n++}
+  const pc=v=>f(v*100,1)+'%',g2=v=>f(v,2),g3=v=>f(v,3);
+  function calc(){
+    const c=N.c;
+    if(ph===0)return '<p class="soft">Press “1 · Work out the answer” to send the two inputs through the network.</p>';
+    if(ph===4){const o=N.old,row=(name,a,g,b)=>`<tr><td>${name}</td><td>${g3(a)}</td><td>${g3(g)}</td><td><b style="color:var(--blue)">${g3(b)}</b></td></tr>`;
+      return lbl('4 · Nudge: new = old − 0.2 × blame')+`<div class="scroll"><table><thead><tr><th>Number</th><th>Old</th><th>Blame</th><th>New</th></tr></thead><tbody>`+
+        row('pickup → helper 1',o.W[0][0],G.dW[0][0],N.W[0][0])+row('offer → helper 1',o.W[0][1],G.dW[0][1],N.W[0][1])+row('helper 1 start',o.b1[0],G.db1[0],N.b1[0])+
+        row('pickup → helper 2',o.W[1][0],G.dW[1][0],N.W[1][0])+row('offer → helper 2',o.W[1][1],G.dW[1][1],N.W[1][1])+row('helper 2 start',o.b1[1],G.db1[1],N.b1[1])+
+        row('helper 1 → output',o.V[0],G.dV[0],N.V[0])+row('helper 2 → output',o.V[1],G.dV[1],N.V[1])+row('output start',o.b2,G.db2,N.b2)+
+        `</tbody></table></div><p class="small soft" style="margin-top:10px">Press “1 · Work out the answer” again to see the new chance.</p>`}
+    let t=lbl('1 · Helper 1')+eqn(chip(g2(N.W[0][0]),'','b'),op('×'),chip('1','km'),op('+'),chip(g2(N.W[0][1]),'','b'),op('×'),chip('2','offer'),op('+'),chip(g2(N.b1[0]),'start','b'),op('='),chip(g2(c.z[0])),op('→'),chip(g2(c.h[0]),'after bend'))+
+      lbl('Helper 2')+eqn(chip(g2(N.W[1][0]),'','b'),op('×'),chip('1','km'),op('+'),chip(g2(N.W[1][1]),'','b'),op('×'),chip('2','offer'),op('+'),chip(g2(N.b1[1]),'start','b'),op('='),chip(g2(c.z[1])),op('→'),chip(g2(c.h[1]),'after bend'))+
+      lbl('Output')+eqn(chip(g2(N.V[0]),'','b'),op('×'),chip(g2(c.h[0]),'helper 1'),op('+'),chip(g2(N.V[1]),'','b'),op('×'),chip(g2(c.h[1]),'helper 2'),op('+'),chip(g2(N.b2),'start','b'),op('='),chip(g3(c.q),'logit','r'),op('→'),chip(pc(c.p),'chance of yes','y big'));
+    if(ph>=2)t+=lbl('2 · Check the error')+eqn(chip(pc(c.p),'it said','y'),op('−'),chip('100%','right answer','g'),op('='),chip(f(G?G.d2*100:(c.p-1)*100,1)+'%','error','r'))+`<p class="small soft">${c.p<.5?'It said no, but the driver accepted.':'It said yes, but it should be more sure.'} All 9 numbers should change to push the chance up.</p>`;
+    if(ph>=3)t+=lbl('3 · Share the blame, starting at the end')+
+      eqn(chip(g3(G.d2),'error','r'),op('×'),chip(g2(c.h[0]),'helper 1'),op('='),chip(g3(G.dV[0]),'blame on its arrow','r'))+
+      eqn(chip(g3(G.d2),'error','r'),op('×'),chip(g2(c.h[1]),'helper 2'),op('='),chip(g3(G.dV[1]),'blame on its arrow','r'))+
+      `<p class="small soft">Each helper gets the error × its arrow to the output${c.z.some(v=>v<=0)?' (a helper stuck at 0 by its bend gets no blame)':''}:</p>`+
+      eqn(chip(g3(G.dh[0]),'helper 1 blame','r'),chip(g3(G.dh[1]),'helper 2 blame','r'))+
+      `<p class="small soft">Then each first arrow gets its helper’s blame × its input (km = 1, offer = 2).</p>`;
+    return t;
+  }
+  function draw(){
+    const c=N.c,showV=ph>=1,showG=ph===3;
+    const col=w=>w>=0?'var(--blue)':'var(--coral)',th=w=>1.5+Math.min(3,Math.abs(w))*4;
+    const I=[[60,90],[60,240]],H=[[280,90],[280,240]],O=[500,165];
+    const E=[];
+    H.forEach((hp,j)=>I.forEach((ip,i)=>E.push([ip,hp,N.W[j][i],showG?G.dW[j][i]:null])));
+    H.forEach((hp,j)=>E.push([hp,O,N.V[j],showG?G.dV[j]:null]));
+    let s=E.map(([a,b,w])=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col(w)}" stroke-width="${th(w)}" opacity=".8"/>`).join('');
+    const lab=[[170,62],[150,206],[140,118],[170,268],[392,104],[392,232]];
+    s+=E.map(([a,b,w,g],k)=>`<text x="${lab[k][0]}" y="${lab[k][1]}" text-anchor="middle" class="lb" style="paint-order:stroke;stroke:var(--card);stroke-width:5px">${g2(w)}${g!==null?`<tspan x="${lab[k][0]}" dy="16" style="fill:var(--coral);font-size:12px">blame ${g2(g)}</tspan>`:''}</text>`).join('');
+    const nm=['1 km','Rs 200'],tl=['pickup','offer'];
+    I.forEach(([cx,cy],i)=>s+=`<circle cx="${cx}" cy="${cy}" r="32" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="${cx}" y="${cy+5}" text-anchor="middle" class="lb">${x[i]}</text><text x="${cx}" y="${i?cy+52:cy-42}" text-anchor="middle" class="al">${tl[i]} (${nm[i]})</text>`);
+    H.forEach(([cx,cy],j)=>s+=`<circle cx="${cx}" cy="${cy}" r="32" fill="var(--bt)" stroke="var(--blue)" stroke-width="2.5"/><text x="${cx}" y="${cy+5}" text-anchor="middle" class="lb">${showV?g2(c.h[j]):'?'}</text><text x="${cx}" y="${j?cy+52:cy-42}" text-anchor="middle" class="al">helper ${j+1} · start ${g2(N.b1[j])}</text>`);
+    s+=`<circle cx="${O[0]}" cy="${O[1]}" r="40" fill="var(--yt)" stroke="var(--yellow)" stroke-width="3"/><text x="${O[0]}" y="${O[1]+6}" text-anchor="middle" class="lb" style="fill:var(--amber)">${showV?pc(c.p):'?'}</text><text x="${O[0]}" y="${O[1]+58}" text-anchor="middle" class="al">chance of yes</text><text x="${O[0]}" y="${O[1]+75}" text-anchor="middle" class="al">start ${g2(N.b2)}</text>`;
+    $('kSvg').innerHTML=s;
+    $('kCalc').innerHTML=calc();
+    $('kP').textContent=showV||n?pc(c.p):'?';$('kN').textContent=n;
+    const nextI=ph===4?0:ph;
+    ['kF','kC','kB','kU'].forEach((id,i)=>{const b=$(id);b.disabled=i!==nextI;b.classList.toggle('pri',i===nextI)});
+    const Gf=frame($('kHist'),{x:[0,Math.max(5,hist.length-1)],y:[0,1],ratio:.3,yt:[0,.5,1],xt:[0,Math.max(5,hist.length-1)],xl:'steps',yl:'chance of yes',ytf:v=>f(v*100,0)+'%'});
+    $('kHist').innerHTML=Gf.s+`<line x1="${Gf.m.l}" x2="${Gf.W-Gf.m.r}" y1="${Gf.Y(1)}" y2="${Gf.Y(1)}" stroke="var(--green)" stroke-dasharray="4 4"/>`+poly(hist.map((v,i)=>[Gf.X(i),Gf.Y(v)]),'cb')+hist.map((v,i)=>`<circle cx="${Gf.X(i)}" cy="${Gf.Y(v)}" r="3.5" fill="var(--blue)"/>`).join('');
+  }
+  const act={F:()=>{fw();if(ph===4)hist.push(N.c.p);G=null;ph=1},C:()=>{G={d2:N.c.p-y};ph=2},B:()=>{bp();ph=3},U:()=>{up();ph=4}};
+  [['kF','F'],['kC','C'],['kB','B'],['kU','U']].forEach(([id,k])=>$(id).onclick=()=>{act[k]();draw()});
+  const full=()=>{if(ph===0||ph===4)act.F();if(ph===1)act.C();if(ph===2)act.B();act.U()};
+  $('kFull').onclick=()=>{full();act.F();draw()};
+  $('k20').onclick=()=>{for(let i=0;i<20;i++)full();act.F();draw()};
+  $('kReset').onclick=()=>{reset();draw()};
+  reset();draws.network=draw;
+}
+
+/* ---------- 14 practice ---------- */
+{
+  const LR=[[1,27],[2,44],[3,47],[4,63],[5,66],[6,83],[7,86],[8,101]],TS=[[1.5,37],[3.5,57],[5.5,73],[7.5,96]];
+  const n=LR.length,sx=LR.reduce((a,p)=>a+p[0],0),sy=LR.reduce((a,p)=>a+p[1],0),sxx=LR.reduce((a,p)=>a+p[0]*p[0],0),sxy=LR.reduce((a,p)=>a+p[0]*p[1],0);
+  const lm=(n*sxy-sx*sy)/(n*sxx-sx*sx),lc=(sy-lm*sx)/n;
+  const R={line:x=>lm*x+lc,wiggle:x=>LR.reduce((a,[xi,yi],i)=>a+yi*LR.reduce((p,[xj],j)=>j===i?p:p*(x-xj)/(xi-xj),1),0)};
+  let fit='line',batch=50,ep=10;
+  const miss=(fn,P)=>P.reduce((a,[x,y])=>a+Math.abs(fn(x)-y),0)/P.length;
+  function draw(){
+    const fn=R[fit],F=frame($('prSvg'),{x:[0,9],y:[0,120],ratio:.6,xt:[0,1,2,3,4,5,6,7,8,9],yt:[0,30,60,90,120],xl:'Distance (km)',yl:'Fare (Rs)'});
+    let s=F.s+poly(range(.6,8.4,200).map(t=>[F.X(t),F.Y(Math.max(-5,Math.min(125,fn(t))))]),'cb',F.cp);
+    s+=TS.map(([x,y])=>`<line x1="${F.X(x)}" x2="${F.X(x)}" y1="${F.Y(y)}" y2="${F.Y(fn(x))}" stroke="var(--coral)" stroke-width="3" stroke-dasharray="5 4"/>`).join('');
+    s+=LR.map(([x,y])=>`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="7" fill="var(--yellow)" stroke="var(--amber)" stroke-width="1.5"/>`).join('');
+    s+=TS.map(([x,y])=>`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="7" fill="var(--card)" stroke="var(--amber)" stroke-width="2.5"/>`).join('');
+    $('prSvg').innerHTML=s;
+    const a=miss(fn,LR),t=miss(fn,TS);
+    $('prCalc').innerHTML=eqn(chip(rs(a,1),'average error, receipts it learned',a<.5?'g':'b'),chip(rs(t,1),'average error, hidden test receipts',t>5?'r':'g'));
+    $('prMsg').textContent=fit==='line'?'A small error on both. It learned the rule, so it also works on rides it has never seen.':'No error at all on the receipts it learned from, but a big error on the hidden ones. It memorised the receipts instead of learning the rule. This is overfitting.';
+    $('prMsg').className='msg '+(fit==='line'?'good':'bad');
+    const k=Math.ceil(1000/batch);
+    $('prBatch').innerHTML=eqn(chip('1,000','old rides'),op('÷'),chip(batch,'per group'),op('='),chip(k,'nudges per round','b'))+eqn(chip(k,'nudges per round'),op('×'),chip(ep,'rounds'),op('='),chip((k*ep).toLocaleString('en'),'nudges in total','b big'))+
+      `<div class="fare">${Array.from({length:k},(_,i)=>`<div class="seg ${i%2?'y2':'y1'}" style="width:${100/k}%;border-right-width:${k>60?0:2}px"></div>`).join('')}</div><p class="small soft">The bar is the 1,000 rides, cut into groups. Each group gives one nudge.</p>`;
+  }
+  group('fit',v=>{fit=v;draw()});group('batch',v=>{batch=+v;draw()});
+  slider('prEp',v=>v,v=>{ep=v;draw()}).u();
+  draws.practice=draw;
+}
+
+/* ---------- 16 architecture ---------- */
+{
+  const A=[
+    {name:'Dense network',term:'MLP',best:'Tables of numbers',ex:'Price a ride from km, rush hour and rain.',
+     flow:[['Input','km, rush, rain'],['Dense','neurons + bend','d'],['Dense','neurons + bend','d'],['Dense(1)','the fare','o']],
+     how:'Every neuron looks at every number from the layer before. This is the network you built on pages 7 to 14.',famous:'Used almost everywhere, often as the last few layers of the other designs.',keras:'Dense',page:'layers'},
+    {name:'Convolutional network',term:'CNN',best:'Pictures',ex:'Look at a photo of a car: is it a taxi?',
+     flow:[['Photo','pixels'],['Sliding windows','find edges','d'],['Shrink','keep the strongest','s'],['Sliding windows','find shapes: wheels, roof sign','d'],['Shrink','','s'],['Dense','','d'],['Answer','taxi or not','o']],
+     how:'Small windows slide over the picture. The first layers find edges, the later ones combine edges into bigger shapes. Shrinking keeps the strongest signals and makes the picture smaller to work with.',famous:'ResNet, VGG, MobileNet (small enough for phones)',keras:'Conv2D, MaxPooling2D',page:'shapes'},
+    {name:'Recurrent network',term:'RNN / LSTM',best:'Things in order: time series, sensor readings',ex:'Read the traffic minute by minute and guess how late the ride will be.',
+     flow:[['Traffic','minute 1, 2, 3 …'],['Memory layer','updated every minute','d'],['Dense','','d'],['Answer','minutes late','o']],
+     how:'It reads one step at a time and carries a memory forward. An LSTM is an RNN with a better memory: it can choose what to keep and what to forget.',famous:'LSTM, GRU',keras:'LSTM, GRU',page:'shapes'},
+    {name:'Transformer',term:'Transformer',best:'Text, and more and more of everything else',ex:'Read a rider’s message (“airport, terminal 2, gate 5”) and find the pickup spot.',
+     flow:[['Words','the message'],['Attention','which words matter?','d'],['Dense','','d'],['Attention','','d'],['Dense','','d'],['Answer','pickup spot','o']],
+     how:'Every word looks at every other word at the same time and decides how much attention each one deserves. This is the design behind chat assistants.',famous:'BERT, GPT, and the chat assistants built on them',keras:'MultiHeadAttention',page:'shapes'},
+    {name:'U-Net',term:'U-Net',best:'Maps: an answer for every pixel',ex:'Mark every road pixel in an aerial photo of the city, to plan taxi routes.',
+     flow:[['Photo','pixels'],['Shrink','what is in it?','s'],['Shrink','','s'],['Grow back','where is it?','d'],['Grow back','','d'],['Map','road or not, every pixel','o']],
+     how:'It shrinks the picture to understand what is in it, then grows it back to full size so every pixel gets its own answer. Drawn out, the path looks like a U.',famous:'U-Net, DeepLab',keras:'Conv2D, Conv2DTranspose',page:'notebooks'}];
+  const pn=id=>PG.findIndex(p=>p[0]===id);
+  function draw(i){
+    const a=A[i];
+    $('arInfo').innerHTML=`<h3 style="margin:14px 0 4px">${a.name} <b class="term">${a.term}</b></h3>
+      <table class="arfacts"><tbody>
+      <tr><td>Best for</td><td>${a.best}</td></tr>
+      <tr><td>Taxi example</td><td>${a.ex}</td></tr>
+      <tr><td>Famous ones</td><td>${a.famous}</td></tr>
+      <tr><td>Keras layers</td><td><code>${a.keras}</code></td></tr>
+      <tr><td>See it</td><td><a href="#${a.page}">${pn(a.page)} · ${PG[pn(a.page)][1]}</a></td></tr></tbody></table>`;
+    $('arFlow').innerHTML=a.flow.map(([t,s,c],k)=>(k?'<span>↓</span>':'')+`<div class="${c||''}"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`).join('');
+    $('arHow').textContent=a.how;
+  }
+  group('arch',v=>draw(+v));draw(0);
+}
+
+/* ---------- 15 shapes ---------- */
+{
+  const IMG=Array.from({length:7},(_,r)=>Array.from({length:7},(_,c)=>c===3&&r>=1&&r<=5?1:0));
+  const K=[[-1,0,1],[-1,0,1],[-1,0,1]];
+  const conv=(r,c)=>{let v=0;for(let i=0;i<3;i++)for(let j=0;j<3;j++)v+=IMG[r+i][c+j]*K[i][j];return v};
+  let pos=-1;
+  function drawS(){
+    const r=Math.floor(Math.max(pos,0)/5),c=Math.max(pos,0)%5,cs=26,ox=10,oy=30,fx=218,fy=82,gx=350,gy=30,gs=30;
+    let s=`<text x="${ox}" y="18" class="al">picture (1 = ink)</text><text x="${fx}" y="${fy-12}" class="al">window</text><text x="${gx}" y="18" class="al">what it writes down</text>`;
+    IMG.forEach((row,i)=>row.forEach((v,j)=>s+=`<rect x="${ox+j*cs}" y="${oy+i*cs}" width="${cs}" height="${cs}" fill="${v?'var(--ink)':'var(--card)'}" stroke="var(--line)"/>`));
+    if(pos>=0)s+=`<rect x="${ox+c*cs}" y="${oy+r*cs}" width="${3*cs}" height="${3*cs}" fill="var(--yellow)" fill-opacity=".25" stroke="var(--amber)" stroke-width="3"/>`;
+    K.forEach((row,i)=>row.forEach((v,j)=>s+=`<rect x="${fx+j*cs}" y="${fy+i*cs}" width="${cs}" height="${cs}" fill="${v>0?'var(--bt)':v<0?'var(--ct)':'var(--card2)'}" stroke="var(--line)"/><text x="${fx+j*cs+cs/2}" y="${fy+i*cs+17}" text-anchor="middle" class="tk" style="fill:var(--ink);font-weight:700">${f(v,0)}</text>`));
+    for(let i=0;i<5;i++)for(let j=0;j<5;j++){const k=i*5+j,done=k<=pos,v=conv(i,j);
+      s+=`<rect x="${gx+j*gs}" y="${gy+i*gs}" width="${gs}" height="${gs}" fill="${done?(v>0?'var(--blue)':v<0?'var(--coral)':'var(--card)'):'var(--card2)'}" fill-opacity="${done&&v?Math.abs(v)/3*.8+.2:1}" stroke="${k===pos?'var(--amber)':'var(--line)'}" stroke-width="${k===pos?3:1}"/>`+(done?`<text x="${gx+j*gs+gs/2}" y="${gy+i*gs+19}" text-anchor="middle" class="tk" style="fill:var(--ink);font-weight:700">${f(v,0)}</text>`:'');}
+    $('shSvg').innerHTML=s;
+    if(pos<0){$('shCalc').innerHTML='<p class="soft small">Press “Move the window” to start at the top-left corner.</p>';return}
+    const terms=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(K[i][j])terms.push([IMG[r+i][c+j],K[i][j]]);
+    $('shCalc').innerHTML=lbl('Pixel × window number, for each square, then add')+eqn(...terms.map(([p,k],i)=>(i?op('+'):'')+chip(`${p}×${f(k,0)}`)),op('='),chip(f(conv(r,c),0),conv(r,c)>0?'left edge found':conv(r,c)<0?'right edge found':'nothing here',conv(r,c)>0?'b':conv(r,c)<0?'r':''))+
+      `<p class="small soft">In a real CNN the computer learns the window numbers itself, and uses dozens of windows, each looking for something different.</p>`;
+  }
+  $('shStep').onclick=()=>{pos=pos>=24?0:pos+1;drawS()};$('shAll').onclick=()=>{pos=24;drawS()};$('shReset').onclick=()=>{pos=-1;drawS()};
+  const TR=[2,3,8,9,9,4,2];let t=0,mem=[0];
+  function drawR(){
+    const now=t?TR[t-1]:null,m=mem[t];
+    let h=`<div class="eqn">${TR.map((v,i)=>chip(v,'min '+(i+1),i<t?(i===t-1?'y':'b'):'')).join('')}</div>`;
+    h+=`<div class="brow"><span>Memory: how bad the traffic is</span><div class="track"><div class="bar bl" style="width:${m*10}%"></div></div><b>${f(m,1)}</b></div>`;
+    h+=t?lbl('Update the memory: half the old memory + half this minute')+eqn(chip('0.5'),op('×'),chip(f(mem[t-1],1),'old memory','b'),op('+'),chip('0.5'),op('×'),chip(now,'minute '+t,'y'),op('='),chip(f(m,1),'new memory','b')):'<p class="soft small">The memory starts at 0.</p>';
+    if(t===TR.length)h+='<p class="msg good">Done. The memory remembers the jam in the middle, even though the last minutes were quiet.</p>';
+    $('rnView').innerHTML=h;
+  }
+  $('rnStep').onclick=()=>{if(t<TR.length){t++;mem[t]=.5*mem[t-1]+.5*TR[t-1]}drawR()};$('rnReset').onclick=()=>{t=0;mem=[0];drawR()};
+  const AE=TR.map(v=>Math.exp(v/2)),AT=AE.reduce((a,b)=>a+b,0);
+  $('tfView').innerHTML=TR.map((v,i)=>`<div class="brow"><span>Minute ${i+1} (traffic ${v})</span><div class="track"><div class="bar bl" style="width:${AE[i]/AT*100/0.4}%"></div></div><b>${f(AE[i]/AT*100,0)}%</b></div>`).join('');
+  drawS();drawR();
+}
+
+/* ---------- 16 hardware ---------- */
+{
+  const IM=[10000,50000,100000,500000,1000000],CH=[['Laptop CPU',0.2e12,'about 0.2 trillion sums a second'],['Free Colab GPU (T4)',8e12,'about 8 trillion sums a second'],['Data-centre GPU (A100)',19.5e12,'about 20 trillion sums a second']];
+  let im=100000,ep=10;
+  const dur=sec=>sec<60?f(sec,0)+' seconds':sec<3600?f(sec/60,0)+' minutes':sec<86400*2?f(sec/3600,1)+' hours':f(sec/86400,1)+' days';
+  function draw(){
+    const tot=im*ep*12e9;
+    $('hwCalc').innerHTML=eqn(chip(im.toLocaleString('en'),'photos'),op('×'),chip(ep,'rounds'),op('×'),chip('12 billion','sums per photo'),op('='),chip(Math.round(tot/1e12).toLocaleString('en')+' trillion','sums in total','b big'));
+    const T=CH.map(c=>tot/c[1]),mx=T[0];
+    $('hwRace').innerHTML=CH.map((c,i)=>`<p class="lbl">${c[0]} · <span style="font-weight:400">${c[2]}</span></p><div class="brow" style="grid-template-columns:minmax(0,1fr) 9em"><div class="track"><div class="bar ${i?'bl':''}" style="width:${Math.max(1,T[i]/mx*100)}%;${i?'':'background:var(--soft)'}"></div></div><b>${dur(T[i])}</b></div>`).join('')+
+      `<p class="msg good">The T4 GPU is about ${f(CH[1][1]/CH[0][1],0)} times faster than the laptop.</p>`;
+  }
+  const M=[['ResNet-50 (pictures)',25.6e6],['BERT-base (text)',110e6],['A 7-billion-number chat model',7e9],['A 70-billion-number chat model',70e9]];
+  const gb=v=>v<1?f(v,2)+' GB':v<10?f(v,1)+' GB':f(v,0)+' GB',ok=(need,have)=>need<=have?'<b style="color:var(--green)">✓ fits</b>':`<b style="color:var(--coral)">✗ needs ${Math.ceil(need/have)} or more</b>`;
+  $('hwTab').innerHTML=M.map(([n,p])=>{const use=p*4/1e9,tr=p*16/1e9;return `<tr><td>${n}</td><td>${p>=1e9?f(p/1e9,0)+' billion':f(p/1e6,1)+' million'}</td><td>${gb(use)}</td><td>${gb(tr)}</td><td>${ok(tr,16)}</td><td>${ok(tr,80)}</td></tr>`}).join('');
+  slider('hwImg',v=>IM[v].toLocaleString('en'),v=>{im=IM[v];draw()}).u();slider('hwEp',v=>v,v=>{ep=v;draw()}).u();
+  draws.hardware=draw;
+}
+
+/* ---------- 17 libraries ---------- */
+{
+  const L=[['NumPy','Fast grids of numbers. Every picture, table and set of weights is a NumPy array underneath.','All notebooks'],
+    ['pandas','Tables, like a spreadsheet in code. Load data, clean it and look at it.','Notebooks 02, 05'],
+    ['Matplotlib','Charts and pictures: plot the data, the wrongness going down, and the predictions.','All notebooks'],
+    ['scikit-learn','Traditional ML in one line: straight rules, random forests, plus tools to split and scale data.','Traditional ML · Notebooks 01, 02'],
+    ['TensorFlow + Keras','Deep learning. You describe the layers, and it does the guessing, nudging and blame-sharing for you. Our notebooks use Keras.','Lab pages 4–18 · All notebooks'],
+    ['PyTorch','The other big deep learning library, very popular in research. Same ideas, slightly different way of writing them.','Good to know'],
+    ['Jupyter / Google Colab','Notebooks: code, text and charts on one page. Colab runs them in your browser, with a free GPU.','Lab page 18 · All notebooks'],
+    ['Hugging Face · TorchGeo','Ready-made, already-trained models you can download and reuse, including models for satellite images.','Notebook 04']];
+  $('libCards').innerHTML=L.map(([n,d,u])=>`<div class="card"><h3>${n}</h3><p>${d}</p><span class="tag">${u}</span></div>`).join('');
+}
+
+/* ---------- 18 code ---------- */
+{
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const pn=id=>PG.findIndex(p=>p[0]===id);
+  const R=(rows)=>rows.map(([c,cm,id])=>`<div class="cl"><code>${esc(c)}${cm?`<em>  # ${esc(cm)}</em>`:''}</code>${id?`<a href="#${id}">page ${pn(id)} →</a>`:'<span></span>'}</div>`).join('');
+  $('cdA').innerHTML=R([['import numpy as np','',''],['from sklearn.linear_model import LinearRegression','',''],
+    ['km   = np.array([[1], [2], [3], [4], [5]])','the five receipts','ml'],['fare = np.array([30, 40, 50, 60, 70])','','ml'],
+    ['model = LinearRegression().fit(km, fare)','find the two numbers','ml'],['print(model.coef_, model.intercept_)','[10.] 20.0  → per km, to get in','ml'],
+    ['print(model.predict([[8]]))','[100.]  → price a new 8 km ride','ml']]);
+  $('cdB').innerHTML=R([['import keras','',''],['from keras import layers','',''],['model = keras.Sequential([','',''],
+    ['    keras.Input(shape=(3,)),','inputs: km, rush hour, rain','deep'],
+    ['    layers.Dense(16, activation="relu"),','16 neurons, each with a bend','bend'],
+    ['    layers.Dense(16, activation="relu"),','a second hidden layer','layers'],
+    ['    layers.Dense(1),','one output: the fare','neuron'],['])','',''],
+    ['model.compile(optimizer=keras.optimizers.SGD(learning_rate=0.01),','step size','valley'],
+    ['              loss="mse")','mean squared error: average of error × error','wrong'],
+    ['model.fit(X_train, y_train, epochs=50, batch_size=32,','rounds and small groups','practice'],
+    ['          validation_data=(X_test, y_test))','check on hidden test rides','practice'],
+    ['model.predict(X_new)','price new rides','byhand']]);
+  $('cdC').innerHTML=R([['layers.Dense(1, activation="sigmoid")','yes/no: a logit, squeezed into a chance','squeeze'],
+    ['loss="binary_crossentropy"','wrongness for yes/no answers','squeeze'],
+    ['layers.Dense(3, activation="softmax")','bike, car or van: one logit each → chances','choices'],
+    ['loss="sparse_categorical_crossentropy"','wrongness for picking one of many','choices'],
+    ['layers.Conv2D(16, 3, activation="relu")','16 sliding 3 × 3 windows for pictures','shapes'],
+    ['optimizer="adam"','a smarter nudge, the usual choice','valley']]);
+}
+
+/* ---------- 19 notebooks ---------- */
+{
+  const pn=id=>PG.findIndex(p=>p[0]===id);
+  const lk=ids=>ids.map(id=>`<a href="#${id}">${pn(id)} · ${PG[pn(id)][1]}</a>`).join('');
+  const N=[['01','Classification','Read handwritten digits','Recognise the digits 0 to 9 in small 8 × 8 scans, like the digits on forms or meter readings.','Try traditional ML first, then a small neural network. Look at its mistakes, and play with the step size.','Traditional ML: 96.1% correct · neural network: 98.1% correct','01_Classification_Handwritten_Digits.ipynb',['layers','choices','practice']],
+    ['02','Regression','Estimate forest biomass from satellite data','Predict how much forest (tonnes per hectare) stands on a field plot from satellite colour bands, then turn the model into a map.','Compare a straight rule, a random forest and a neural network, and avoid “peeking” at the test data.','Accuracy score (R²): straight rule 0.92 · random forest 0.97 · neural network 0.97. On small tables, deep learning isn’t always better.','02_Regression_Biomass_from_Satellite_Bands.ipynb',['wrong','byhand','practice']],
+    ['03','Image processing and CNNs','Recognise land cover in image patches','Sort small image patches into water, forest, cropland and urban.','Slide filters over a picture by hand, then compare a plain network with a CNN. Flip and rotate pictures to get more training data.','',"03_Image_Processing_and_CNNs.ipynb",['arch','shapes']],
+    ['04','Advanced applications','Map water, forecast greenness, reuse trained models','Find water in every pixel of a scene, forecast vegetation greenness over time, and learn from only 100 labelled pictures.','A U-Net for maps, an LSTM for time series, and transfer learning with a model that was already trained.','','04_Advanced_Applications.ipynb',['arch','shapes']],
+    ['05','HPC hardware','Measure your computer','See how fast your computer does big sums, which models fit in GPU memory, and how jobs are sent to a computing cluster.','Time big sums on CPU (and GPU on Colab), use a memory calculator, and read a cluster job script.','','05_HPC_Hardware_and_Benchmarking.ipynb',['hardware']]];
+  $('nbCards').innerHTML=N.map(([no,kind,title,prob,doo,res,file,pages])=>`<div class="card nb"><p class="kicker">Notebook ${no} · ${kind}</p><h3>${title}</h3><p><b>The problem:</b> ${prob}</p><p><b>What you do:</b> ${doo}</p>${res?`<p><b>Results:</b> ${res}</p>`:''}<p class="lbl">Lab pages it uses</p><div class="nblinks">${lk(pages)}</div><code class="file">${file}</code></div>`).join('');
+}
+
+let lastW=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w!==lastW){lastW=w;draws[cur]?.()}}).observe(document.querySelector('main'));
+show(location.hash.slice(1)||'start');
+}
+</script>
+</body>
+</html>
