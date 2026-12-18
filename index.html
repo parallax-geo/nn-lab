@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Understanding neural networks</title>
-<meta name="claude:search" content="An interactive deep learning lab built around one taxi fare example. Separate pages for normal programming, traditional machine learning and deep learning, then a straight line fare = m × km + c, how wrong a line is, nudging downhill, a step-by-step learning example, one neuron, the bend (ReLU), yes-or-no answers and a tiny network trained by hand. Dark theme with a sidebar. Works offline.">
+<meta name="claude:search" content="Interactive lab on neural networks built around a taxi fare example: rule-based programming, traditional machine learning and deep learning; loss functions, gradient descent and training; neurons, activation functions and layers; logits, sigmoid, softmax and output layers; forward pass and backpropagation; generalisation, batches and epochs; architectures (MLP, CNN, RNN, Transformer, U-Net); hardware; Python libraries and example notebooks. Works offline.">
 <style>
 :root{color-scheme:light;
 --bg:#F6F7F9;--side:#FFFFFF;--card:#FFFFFF;--card2:#F1F3F6;--line:#E2E5EA;--grid:#ECEEF2;
@@ -52,6 +52,16 @@ p{margin:0 0 10px}
 @media(max-width:1050px){.grid,.grid.even{grid-template-columns:minmax(0,1fr)}}
 .note{background:var(--card2);border-radius:14px;padding:16px 20px;margin-top:18px;color:var(--soft);max-width:none}
 .note b{color:var(--ink);font-weight:600}
+.kdir{border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:15px;color:var(--soft);background:var(--card2)}
+.kdir b{color:var(--ink);margin-right:8px}
+.kdir.f{background:var(--bt)}.kdir.f b{color:var(--blue)}
+.kdir.b{background:var(--ct)}.kdir.b b{color:var(--coral)}
+.flow{stroke-width:10;stroke-linecap:round;stroke-dasharray:1 23;opacity:.5;animation:flowf 1s linear infinite}
+.flow.f{stroke:var(--blue)}
+.flow.b{stroke:var(--coral);animation-name:flowb}
+@keyframes flowf{to{stroke-dashoffset:-24}}
+@keyframes flowb{to{stroke-dashoffset:24}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
 .archflow{display:flex;flex-direction:column;align-items:center;gap:2px}
 .archflow>div{width:min(320px,100%);text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .archflow>div.d{background:var(--bt);border-color:var(--bb)}
@@ -71,6 +81,7 @@ p{margin:0 0 10px}
 .seqrow b{display:block;font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace}
 .seqrow small{color:var(--soft);font-size:13px}
 .seqrow>span{align-self:center;color:var(--soft);font-weight:700}
+.seqrow.many{flex-wrap:nowrap;gap:5px;overflow-x:auto;padding-bottom:2px}.seqrow.many>div{flex:1 1 auto;min-width:0;padding:8px 7px}.seqrow.many b{font-size:12.5px;white-space:nowrap}.seqrow.many small{font-size:11.5px}
 .words td{vertical-align:top;font-size:15px}
 .words td:first-child{white-space:nowrap}
 .words td:last-child{white-space:nowrap;font-size:13px}
@@ -202,196 +213,196 @@ svg{display:block;width:100%;overflow:visible}
 <!-- ============ START ============ -->
 <section id="start">
 <p class="kicker">Understanding neural networks</p>
-<h1>Teach a computer to price a taxi ride</h1>
-<p class="intro">We will train a computer to work out a taxi fare. The taxi charges <b>Rs 20</b> as soon as you sit in, plus <b>Rs 10</b> for every km you travel, but we won’t tell the computer that. It has to learn the rule from old rides. Step by step, we’ll see how it learns, and how a neural network does the same thing on a bigger scale.</p>
-<p class="soft small">Move around with the list on the left, the buttons at the bottom of each page, or the ← and → keys.</p>
+<h1>Predicting taxi fares with machine learning</h1>
+<p class="intro">This lab follows one example throughout: predicting a taxi fare. The taxi charges a base fare of <b>Rs 20</b> plus <b>Rs 10</b> per km, but the model is never given this rule. It has to learn it from past rides. Each page adds one concept, from rule-based programs to neural networks and how they are trained.</p>
+<p class="soft small">Navigate with the sidebar, the buttons at the bottom of each page, or the ← and → keys.</p>
 </section>
 
 <!-- ============ 1 NORMAL ============ -->
 <section id="normal" hidden>
-<p class="kicker">Part A · Way 1 of 3 · Normal programming</p>
-<h1>You write the rule</h1>
-<p class="intro">You already know the taxi’s prices: Rs 20 to get in and Rs 10 for each km. So you type that in as a rule. The computer doesn’t learn anything here. It only does the sum.</p>
-<div class="rule"><small>The rule you typed in</small><code>fare = 20 + 10 × km</code></div>
+<p class="kicker">Part A · Approach 1 of 3 · Conventional programming</p>
+<h1>Rule-based programming</h1>
+<p class="intro">When the pricing is known (a base fare of Rs 20 and Rs 10 per km), the programmer writes it directly as a rule. The computer only applies the rule. Nothing is learned.</p>
+<div class="rule"><small>Rule written by the programmer</small><code>fare = 20 + 10 × km</code></div>
 <div class="card">
-<div class="sl"><label for="nKm">How long is the ride?</label><output id="nKmO"></output><input id="nKm" type="range" min="0" max="15" step="1" value="3"></div>
+<div class="sl"><label for="nKm">Ride distance</label><output id="nKmO"></output><input id="nKm" type="range" min="0" max="15" step="1" value="3"></div>
 <div id="nEq"></div>
 <div class="fare" id="nBar"></div>
-<div class="legend"><span style="--c:var(--yellow)">Rs 20 to get in</span><span style="--c:#CFAA3E">Rs 10 for each km</span></div>
+<div class="legend"><span style="--c:var(--yellow)">Base fare: Rs 20</span><span style="--c:#CFAA3E">Distance charge: Rs 10 per km</span></div>
 </div>
-<div class="note">This only works because you knew both prices. Now suppose nobody tells you. You can’t write the rule. <b>What can you do?</b></div>
+<div class="note">This works only because the rule is known in advance. <b>What if it is not?</b></div>
 </section>
 
 <!-- ============ 2 ML ============ -->
 <section id="ml" hidden>
-<p class="kicker">Part A · Way 2 of 3 · Traditional machine learning</p>
-<h1>The computer finds the rule</h1>
-<p class="intro">This time nobody tells you the prices. All you have are receipts from five old rides. From these receipts we need to find <b>two numbers</b>: the <b>price per km</b>, and the <b>fee to get in</b> (what you pay just for sitting in the taxi, before it moves at all).</p>
+<p class="kicker">Part A · Approach 2 of 3 · Traditional machine learning</p>
+<h1>Learning the rule from data</h1>
+<p class="intro">Now the pricing is unknown. The only information is five past receipts. From them we estimate <b>two parameters</b>: the <b>rate per km</b> and the <b>base fare</b> (the amount charged before the taxi moves).</p>
 <div class="card">
-<h3>Five old receipts</h3>
+<h3>Five past receipts</h3>
 <div class="receipts" id="mlRec"></div>
 </div>
 <div class="grid even" style="margin-top:16px">
 <div class="card">
-<h3>Number 1 · Price per km</h3>
-<p class="soft">Put the receipts side by side. Each ride is 1 km longer than the one before it. How much more did it cost?</p>
+<h3>Parameter 1 · Rate per km</h3>
+<p class="soft">Compare consecutive receipts. Each ride is 1 km longer than the previous one. How much does the fare increase?</p>
 <div id="mlStep1"></div>
-<p><b>Every extra km costs Rs 10 more.</b> So the price per km is <b>Rs 10</b>.</p>
+<p><b>Each additional km adds Rs 10.</b> The rate per km is therefore <b>Rs 10</b>.</p>
 </div>
 <div class="card">
-<h3>Number 2 · Fee to get in</h3>
-<p class="soft">Pick any receipt. Take away the part you paid for the km. Whatever is left over was paid just for getting in.</p>
-<div class="toggle" role="group" aria-label="Pick a receipt"><button data-ride="0">Ride 1</button><button data-ride="1">Ride 2</button><button data-ride="2" class="on">Ride 3</button><button data-ride="3">Ride 4</button><button data-ride="4">Ride 5</button></div>
+<h3>Parameter 2 · Base fare</h3>
+<p class="soft">Select a receipt and subtract the distance charge. The remainder is the base fare.</p>
+<div class="toggle" role="group" aria-label="Select a receipt"><button data-ride="0">Ride 1</button><button data-ride="1">Ride 2</button><button data-ride="2" class="on">Ride 3</button><button data-ride="3">Ride 4</button><button data-ride="4">Ride 5</button></div>
 <div id="mlStep2"></div>
 <div class="fare" id="mlBar"></div>
-<div class="legend"><span style="--c:var(--yellow)">Fee to get in</span><span style="--c:var(--blue)">Paid for the km</span></div>
-<p style="margin-top:12px"><b>Try every ride: the left-over part is always Rs 20.</b> So the fee to get in is <b>Rs 20</b>. You can also think of it as the price of a 0 km ride: you sit in, go nowhere, and still pay Rs 20.</p>
+<div class="legend"><span style="--c:var(--yellow)">Base fare</span><span style="--c:var(--blue)">Distance charge</span></div>
+<p style="margin-top:12px"><b>Every receipt leaves the same remainder: Rs 20.</b> The base fare is therefore <b>Rs 20</b>, which is also the predicted fare for a 0 km ride.</p>
 </div>
 </div>
 <div class="grid" style="margin-top:16px">
 <div class="stack">
 <div class="card">
-<h3>How the computer does it</h3>
-<p class="soft">The computer doesn’t subtract like we just did. It <b>guesses</b> the two numbers, <b>checks</b> the guess against the receipts, and if it’s wrong, it <b>guesses again</b>, a little closer each time. Click the button to watch.</p>
-<div class="row"><button class="pri" id="mlGo">Make a guess</button><button id="mlReset">Start again</button></div>
+<h3>How a model learns it</h3>
+<p class="soft">A model does not solve this by subtraction. It starts from an <b>initial estimate</b> of both parameters, <b>compares</b> its predictions with the receipts, and <b>adjusts</b> the estimate to reduce the error. This repeats until the predictions match. Step through the process below.</p>
+<div class="row"><button class="pri" id="mlGo">First estimate</button><button id="mlReset">Reset</button></div>
 <p class="msg" id="mlMsg"></p>
 <div id="mlFound"></div>
 </div>
 <div class="card">
-<h3>Price a new ride</h3>
-<div class="sl"><label for="mlKm">New ride distance</label><output id="mlKmO"></output><input id="mlKm" type="range" min="1" max="12" step="1" value="8"></div>
+<h3>Predict a new ride</h3>
+<div class="sl"><label for="mlKm">Distance of the new ride</label><output id="mlKmO"></output><input id="mlKm" type="range" min="1" max="12" step="1" value="8"></div>
 <div id="mlNew"></div>
 </div>
 </div>
 <div class="card">
-<svg id="mlSvg" role="img" aria-label="The five receipts as dots and the computer’s line through them"></svg>
-<div class="legend"><span style="--c:var(--yellow)">Old receipts</span><span style="--c:var(--blue)">The computer’s line</span></div>
+<svg id="mlSvg" role="img" aria-label="The five receipts as points and the model’s prediction line"></svg>
+<div class="legend"><span style="--c:var(--yellow)">Past receipts</span><span style="--c:var(--blue)">Model’s prediction line</span></div>
 </div>
 </div>
-<div class="note">That is machine learning: examples go in, a rule comes out. Pages 4 to 6 show how the computer gets from its first wild guess to the right numbers.</div>
+<div class="note">This is machine learning: the model infers a rule from examples. Pages 4 to 6 show how it moves from an initial estimate to the correct parameters.</div>
 </section>
 
 <!-- ============ 3 DEEP ============ -->
 <section id="deep" hidden>
-<p class="kicker">Part A · Way 3 of 3 · Deep learning</p>
-<h1>Lots of small rules working together</h1>
-<p class="intro">Real fares depend on more than distance. Rush hour costs extra. Rain costs extra. Rush hour <b>in</b> the rain costs a lot extra, because everyone wants a taxi at once. One straight rule can’t follow all of that. Deep learning splits the job between many small rules (we’ll call them <b>helpers</b>) and adds up what they say.</p>
+<p class="kicker">Part A · Approach 3 of 3 · Deep learning</p>
+<h1>Many simple units working together</h1>
+<p class="intro">Real fares depend on more than distance. Rush hour adds a surcharge, and so does rain. When both occur <b>together</b>, the surcharge is much larger because demand peaks. A single linear rule cannot capture this. Deep learning divides the problem among many simple units, called <b>neurons</b>, and combines their outputs.</p>
 <div class="card">
 <div class="grid">
 <div>
 <div class="sl"><label for="dKm">Ride distance</label><output id="dKmO"></output><input id="dKm" type="range" min="1" max="15" step="1" value="5"></div>
-<div class="toggle" role="group" aria-label="Rush hour"><button data-rush="0" class="on">Not rush hour</button><button data-rush="1">Rush hour</button></div>
-<div class="toggle" role="group" aria-label="Weather"><button data-rain="0" class="on">Dry</button><button data-rain="1">Raining</button></div>
+<div class="toggle" role="group" aria-label="Rush hour"><button data-rush="0" class="on">Off-peak</button><button data-rush="1">Rush hour</button></div>
+<div class="toggle" role="group" aria-label="Weather"><button data-rain="0" class="on">Dry</button><button data-rain="1">Rain</button></div>
 </div>
-<svg id="dSvg" viewBox="0 0 640 300" role="img" aria-label="Three inputs feed three helpers, and the helpers add up to the fare"></svg>
+<div><svg id="dSvg" viewBox="0 0 640 300" role="img" aria-label="A fully connected network: each of the three inputs is connected to all three hidden neurons, and each hidden neuron to the fare output"></svg><p class="small soft" style="margin:4px 0 0">Every input is connected to every hidden neuron, and every hidden neuron to the output: a <b class="term">fully connected</b> (<b class="term">dense</b>) network with 12 weights. Coloured connections carry a value for this ride; grey ones come from an input that is “no” (0).</p></div>
 </div>
 </div>
 <div class="card" id="dCalc" style="margin-top:16px"></div>
-<div class="note">We wrote these three helpers ourselves so you can read them. <b>In real deep learning nobody writes them.</b> Every helper starts with random numbers, and the computer adjusts them using thousands of old rides, the same way traditional ML found the two prices. Real networks have thousands of helpers, stacked in layers.</div>
+<div class="note">The weights here were chosen by hand so that the arithmetic can be followed. Note that no neuron has a single named job: the rush-hour-and-rain surcharge comes from neurons 2 and 3 together, which both switch on only when both conditions hold. <b>In practice the weights are learned, not written.</b> Each neuron starts with random weights, and training adjusts them using thousands of past rides, in the same way traditional ML estimated the two parameters. Real networks contain thousands of neurons arranged in layers.</div>
 <div class="card" style="margin-top:16px">
-<h3>Why can’t traditional ML do this?</h3>
-<p>Traditional ML finds <b>one straight rule</b>. In a straight rule, every thing adds its own fixed extra: so much for each km, so much for rush hour, so much for rain. The extras are always added <b>separately</b>.</p>
-<p>But here, rush hour and rain <b>together</b> cost much more than the two extras added up, because everyone wants a taxi at once. That is a <b>mix</b>, and a straight rule can’t show a mix. Here is the best straight rule a computer can find for a 5 km ride:</p>
-<div class="scroll"><table style="max-width:720px;margin:6px 0 14px"><thead><tr><th>Situation</th><th>Real fare</th><th>Best straight rule says</th><th>Off by</th></tr></thead><tbody><tr><td>Dry, not rush hour</td><td><b style="color:var(--amber)">Rs 70</b></td><td><b style="color:var(--blue)">Rs 60</b></td><td><b style="color:var(--coral)">Rs 10 too low</b></td></tr><tr><td>Rush hour only</td><td><b style="color:var(--amber)">Rs 85</b></td><td><b style="color:var(--blue)">Rs 95</b></td><td><b style="color:var(--coral)">Rs 10 too high</b></td></tr><tr><td>Rain only</td><td><b style="color:var(--amber)">Rs 85</b></td><td><b style="color:var(--blue)">Rs 95</b></td><td><b style="color:var(--coral)">Rs 10 too high</b></td></tr><tr><td>Rush hour <b>and</b> rain</td><td><b style="color:var(--amber)">Rs 140</b></td><td><b style="color:var(--blue)">Rs 130</b></td><td><b style="color:var(--coral)">Rs 10 too low</b></td></tr></tbody></table></div>
-<p class="small soft">The best straight rule here is: Rs 60 + Rs 35 if it’s rush hour + Rs 35 if it’s raining. Change the numbers any way you like: it will always be wrong somewhere.</p>
-<p>To fix this with traditional ML, a person has to <b>notice</b> the mix and write a special rule for it. Real fares have hundreds of mixes like this (time, traffic, weather, area, holidays), and nobody can spot them all. <b>Deep learning’s helpers find these mixes by themselves</b> from lots of old rides. That is why we need deep learning.</p>
+<h3>Why traditional ML cannot solve this</h3>
+<p>Traditional ML fits a <b>single linear rule</b>. In a linear rule each factor contributes a fixed amount: a charge per km, a fixed rush-hour surcharge, a fixed rain surcharge. Each contribution is added <b>independently</b>.</p>
+<p>Here, rush hour and rain <b>together</b> cost more than the sum of their separate surcharges. This is an <b>interaction</b>, and a linear rule cannot represent it. The best linear fit for a 5 km ride is:</p>
+<div class="scroll"><table style="max-width:720px;margin:6px 0 14px"><thead><tr><th>Condition</th><th>Actual fare</th><th>Linear model</th><th>Error</th></tr></thead><tbody><tr><td>Dry, off-peak</td><td><b style="color:var(--amber)">Rs 70</b></td><td><b style="color:var(--blue)">Rs 60</b></td><td><b style="color:var(--coral)">Rs 10 under</b></td></tr><tr><td>Rush hour only</td><td><b style="color:var(--amber)">Rs 85</b></td><td><b style="color:var(--blue)">Rs 95</b></td><td><b style="color:var(--coral)">Rs 10 over</b></td></tr><tr><td>Rain only</td><td><b style="color:var(--amber)">Rs 85</b></td><td><b style="color:var(--blue)">Rs 95</b></td><td><b style="color:var(--coral)">Rs 10 over</b></td></tr><tr><td>Rush hour <b>and</b> rain</td><td><b style="color:var(--amber)">Rs 140</b></td><td><b style="color:var(--blue)">Rs 130</b></td><td><b style="color:var(--coral)">Rs 10 under</b></td></tr></tbody></table></div>
+<p class="small soft">Best linear fit: Rs 60 + Rs 35 for rush hour + Rs 35 for rain. No choice of coefficients removes the error in all four cases.</p>
+<p>With traditional ML, an analyst must <b>identify</b> each interaction and add it as a feature by hand. Real fares involve many such interactions (time, traffic, weather, location, holidays), and identifying them all manually is impractical. <b>A neural network learns these interactions directly from data.</b> This is the main advantage of deep learning.</p>
 </div>
 </section>
 
 <!-- ============ 5 WRONG ============ -->
 <section id="wrong" hidden>
-<p class="kicker">Part B · How a computer learns</p>
-<h1>How wrong is a guess?</h1>
-<p class="intro">In traditional ML, the computer made five guesses. To know which guess is better, and whether to keep going, it needs <b>one number</b> that says how bad a guess is. It gets that number in three moves: measure each gap between the guess and the real fare (this gap is called the <b class="term">error</b>), square it, then take the average.</p>
+<p class="kicker">Part B · How models learn</p>
+<h1>Measuring error: the loss function</h1>
+<p class="intro">In traditional ML, the model produced five successive estimates. To compare them, and to decide whether to continue, it needs a <b>single number</b> that measures how poor an estimate is. This number is computed in three steps: take the difference between each prediction and the actual fare (the <b class="term">error</b>), square it, and average the results.</p>
 <div class="grid">
 <div class="card">
-<div class="sl"><label for="wm">m · price per km</label><output id="wmO"></output><input id="wm" type="range" min="0" max="16" step="0.5" value="8"></div>
-<div class="sl"><label for="wc">c · fee to get in</label><output id="wcO"></output><input id="wc" type="range" min="0" max="40" step="1" value="10"></div>
-<p class="lbl">Load one of the five guesses from traditional ML</p>
-<div class="toggle" role="group" aria-label="Guesses from traditional ML"><button data-wg="0">Guess 1</button><button data-wg="1">Guess 2</button><button data-wg="2">Guess 3</button><button data-wg="3">Guess 4</button><button data-wg="4">Guess 5</button></div>
-<p class="lbl">Each ride: error = guess − real fare, then error × error</p>
+<div class="sl"><label for="wm">m · rate per km</label><output id="wmO"></output><input id="wm" type="range" min="0" max="16" step="0.5" value="8"></div>
+<div class="sl"><label for="wc">c · base fare</label><output id="wcO"></output><input id="wc" type="range" min="0" max="40" step="1" value="10"></div>
+<p class="lbl">Load an estimate from page 2</p>
+<div class="toggle" role="group" aria-label="Estimates from page 2"><button data-wg="0">Estimate 1</button><button data-wg="1">Estimate 2</button><button data-wg="2">Estimate 3</button><button data-wg="3">Estimate 4</button><button data-wg="4">Estimate 5</button></div>
+<p class="lbl">Per ride: error = prediction − actual, then error²</p>
 <div id="wRows"></div>
-<p class="lbl">Average of the five</p>
+<p class="lbl">Mean of the squared errors</p>
 <div id="wAvg"></div>
 </div>
 <div class="card">
 <svg id="wSvg" role="img" aria-label="Receipts, the line, and a square drawn on every gap"></svg>
-<p class="soft small">Each orange square is an error multiplied by itself. Move the sliders and watch them shrink.</p>
+<p class="soft small">Each shaded square represents a squared error. Adjust the parameters to see the squares shrink.</p>
 </div>
 </div>
-<div class="note"><b>Why square the errors?</b> A line that is Rs 16 too low and one that is Rs 16 too high are equally bad, and squaring makes both count as positive. It also makes big errors count much more: an error of 16 costs 256, but an error of 5 costs only 25.<br><span class="tag">The names you’ll hear: <b class="term">error</b> (guess − real answer), <b class="term">loss</b> (this score), <b class="term">mean squared error</b> or <b class="term">MSE</b> (this way of working it out: square the errors, then average)</span></div>
+<div class="note"><b>Why square the errors?</b> Errors can be positive (over-prediction) or negative (under-prediction). If they were simply added, an error of +Rs 10 on one ride and −Rs 10 on another would sum to zero and suggest a perfect fit. Squaring makes every error positive, so errors cannot cancel. It also penalises large errors more heavily: an error of 16 contributes 256, while an error of 5 contributes only 25.<span style="display:block;height:10px"></span><b>Why take the square root of the mean?</b> Squaring changes the unit from rupees to rupees squared, which is hard to interpret. Taking the square root returns the value to rupees, so it can be read as a typical error: estimate 1 is off by about Rs 37 per ride (√1394 ≈ 37.3). This is the <b class="term">RMSE</b> (root mean squared error). Training normally minimises the MSE instead, because it has the same minimum and is simpler to compute. The RMSE is used for reporting.<br><span class="tag">Key terms: <b class="term">error</b> (prediction − actual), <b class="term">loss</b> (the score being minimised), <b class="term">mean squared error</b> (<b class="term">MSE</b>), <b class="term">RMSE</b> (square root of the MSE, in the original unit)</span></div>
 </section>
 <!-- ============ 6 VALLEY ============ -->
 <section id="valley" hidden>
-<p class="kicker">Part B · How a computer learns</p>
-<h1>Which way should the guess move?</h1>
-<p class="intro">How did the computer know which way to change its guess? Keep the fee at Rs 20 and look only at the <b>price per km</b>. Its loss makes a <b>valley</b>, with the best price at the bottom. In thick fog the computer can’t see the bottom. It can only feel the <b>slope</b> under its feet, so it steps downhill, again and again.</p>
+<p class="kicker">Part B · How models learn</p>
+<h1>Gradient descent</h1>
+<p class="intro">How does the model know in which direction to change a parameter? Fix the base fare at Rs 20 and vary only the <b>rate per km</b>. Plotting the loss against the rate gives a curve with its minimum at the best value. The model cannot see the whole curve. It can only measure the <b>slope</b> at its current position, and it moves in the direction that reduces the loss, step by step.</p>
 <div class="grid">
 <div class="card">
-<div class="row" style="align-items:center;margin-top:0"><span class="lbl" style="margin:0 4px 0 0">Step size</span><span class="toggle" role="group" aria-label="Step size" style="margin:0"><button data-step="0.005">Small</button><button data-step="0.03" class="on">Good</button><button data-step="0.1">Too big</button></span></div>
-<div class="row"><button class="pri" id="vOne">One step</button><button id="vTen">10 steps</button><button id="vReset">Start again</button></div>
+<div class="row" style="align-items:center;margin-top:0"><span class="lbl" style="margin:0 4px 0 0">Learning rate</span><span class="toggle" role="group" aria-label="Learning rate" style="margin:0"><button data-step="0.005">Too small</button><button data-step="0.03" class="on">Suitable</button><button data-step="0.1">Too large</button></span></div>
+<div class="row"><button class="pri" id="vOne">1 step</button><button id="vTen">10 steps</button><button id="vReset">Reset</button></div>
 <div id="vCalc" class="compact"></div>
 <p class="msg" id="vMsg"></p>
 </div>
 <div class="card">
 <svg id="vSvg" role="img" aria-label="The valley: loss for every price per km, with the slope triangle and the steps taken"></svg>
-<div class="legend"><span style="--c:var(--yellow)">Where the computer stands</span><span style="--c:var(--blue)">Run (sideways)</span><span style="--c:var(--coral)">Rise (up or down)</span></div>
-<div class="stats"><div><small>Price per km now</small><span class="big" id="vM"></span></div><div><small>Loss</small><span class="big" id="vL"></span></div><div><small>Steps</small><span class="big" id="vN"></span></div></div>
+<div class="legend"><span style="--c:var(--yellow)">Current value</span><span style="--c:var(--blue)">Run (horizontal change)</span><span style="--c:var(--coral)">Rise (change in loss)</span></div>
+<div class="stats"><div><small>Rate per km</small><span class="big" id="vM"></span></div><div><small>Loss</small><span class="big" id="vL"></span></div><div><small>Steps</small><span class="big" id="vN"></span></div></div>
 </div>
 </div>
-<div class="note"><span class="tag">The names you’ll hear: <b class="term">gradient</b> (the slope), <b class="term">learning rate</b> (the step size), <b class="term">gradient descent</b> (stepping downhill again and again)</span></div>
+<div class="note"><b>Why the slope?</b> The loss is a single number for the whole model. To update a weight, the model needs one value for that weight: the direction and size of the change. That value is the <b class="term">gradient</b>, the slope of the loss with respect to the weight.<span style="display:block;height:10px"></span><b>Other optimizers.</b> Gradient descent is one method of using the gradient to minimise the loss. Such methods are called <b class="term">optimizers</b>. Two are common in practice: <b class="term">SGD</b> (stochastic gradient descent, which updates after each mini-batch rather than the full dataset) and <b class="term">Adam</b> (which adapts the learning rate for each weight automatically and is the usual default).<br><span class="tag">Key terms: <b class="term">gradient</b> (slope of the loss), <b class="term">learning rate</b> (step size), <b class="term">gradient descent</b>, <b class="term">optimizer</b> (SGD, Adam)</span></div>
 </section>
 <!-- ============ 7 BY HAND ============ -->
 <section id="byhand" hidden>
-<p class="kicker">Part B · How a computer learns</p>
-<h1>One learning step, by hand</h1>
-<p class="intro">Now the computer finds both numbers at once. It starts from a poor guess: <b>Rs 10</b> to get in and <b>Rs 8</b> per km. First watch one nudge in slow motion, using only the 3 km ride. Then let it nudge using all five rides.</p>
+<p class="kicker">Part B · How models learn</p>
+<h1>Training, one update at a time</h1>
+<p class="intro">Now both parameters are learned together. Training starts from a poor initial estimate: a base fare of <b>Rs 10</b> and <b>Rs 8</b> per km. First, follow a single update in detail using only the 3 km ride. Then train on all five rides.</p>
 <div class="grid even">
 <div class="card">
-<h3>One nudge in slow motion</h3>
-<div class="row"><button class="pri" id="hNext">Show the next step</button></div>
+<h3>A single update in detail</h3>
+<div class="row"><button class="pri" id="hNext">Next step</button></div>
 <ol class="steps" id="hSteps"></ol>
 </div>
 <div class="card">
-<svg id="hSvg" role="img" aria-label="The receipts and the computer’s current line"></svg>
-<h3 style="margin-top:14px">Now use all five rides</h3>
-<div class="row"><button id="hOne">Nudge once</button><button class="pri" id="hRun">Keep nudging</button><button id="hReset">Start again</button></div>
-<div class="stats"><div><small>Fee to get in</small><span class="big" id="hC"></span></div><div><small>Price per km</small><span class="big" id="hM"></span></div><div><small>Wrongness (all 5 rides)</small><span class="big" id="hL"></span></div><div><small>Rounds through all 5 receipts</small><span class="big" id="hN"></span></div></div>
-<svg id="hHist" role="img" aria-label="Wrongness after each nudge"></svg>
+<svg id="hSvg" role="img" aria-label="The receipts and the model’s current prediction line"></svg>
+<h3 style="margin-top:14px">Training on all five rides</h3>
+<div class="row"><button id="hOne">1 epoch</button><button class="pri" id="hRun">Train</button><button id="hReset">Reset</button></div>
+<div class="stats"><div><small>Base fare</small><span class="big" id="hC"></span></div><div><small>Rate per km</small><span class="big" id="hM"></span></div><div><small>Loss (MSE, all 5 rides)</small><span class="big" id="hL"></span></div><div><small>Epochs</small><span class="big" id="hN"></span></div></div>
+<svg id="hHist" role="img" aria-label="Loss after each epoch"></svg>
 <p class="msg" id="hMsg"></p>
-<span class="tag">The name you’ll hear: <b class="term">epoch</b> (one round through all the receipts)</span>
+<span class="tag">Key term: <b class="term">epoch</b> (one complete pass through the training data)</span>
 </div>
 </div>
 </section>
 <!-- ============ 8 NEURON ============ -->
 <section id="neuron" hidden>
 <p class="kicker">Part C · Building a neural network</p>
-<h1>One neuron</h1>
-<p class="intro">A neuron is the same kind of rule as in traditional ML (price × km + fee to get in), but it can take more than one input. Say the taxi also charges <b>Rs 2 for every minute</b> it waits for you. Now the fare depends on two things.</p>
+<h1>The artificial neuron</h1>
+<p class="intro">A neuron computes the same kind of rule as traditional ML (rate × km + base fare), but it accepts several inputs. Suppose the taxi also charges <b>Rs 2 per minute</b> of waiting time. The fare now depends on two inputs.</p>
 <div class="grid">
 <div class="card">
-<p class="lbl">The ride</p>
+<p class="lbl">Inputs</p>
 <div class="sl"><label for="ukm">Distance</label><output id="ukmO"></output><input id="ukm" type="range" min="0" max="15" step="1" value="5"></div>
 <div class="sl"><label for="umin">Waiting time</label><output id="uminO"></output><input id="umin" type="range" min="0" max="20" step="1" value="4"></div>
-<p class="lbl">The numbers the neuron learns</p>
-<div class="sl"><label for="upk">Price per km</label><output id="upkO"></output><input id="upk" type="range" min="0" max="20" step="1" value="10"></div>
-<div class="sl"><label for="upm">Price per waiting minute</label><output id="upmO"></output><input id="upm" type="range" min="0" max="5" step="0.5" value="2"></div>
-<div class="sl"><label for="ub">Fee to get in</label><output id="ubO"></output><input id="ub" type="range" min="0" max="40" step="1" value="20"></div>
+<p class="lbl">Learned parameters</p>
+<div class="sl"><label for="upk">Weight: rate per km</label><output id="upkO"></output><input id="upk" type="range" min="0" max="20" step="1" value="10"></div>
+<div class="sl"><label for="upm">Weight: rate per waiting minute</label><output id="upmO"></output><input id="upm" type="range" min="0" max="5" step="0.5" value="2"></div>
+<div class="sl"><label for="ub">Bias: base fare</label><output id="ubO"></output><input id="ub" type="range" min="0" max="40" step="1" value="20"></div>
 </div>
 <div class="card">
-<svg id="uSvg" viewBox="0 0 600 250" role="img" aria-label="Two inputs, each multiplied by its price, added up with the fee to get in"></svg>
+<svg id="uSvg" viewBox="0 0 600 250" role="img" aria-label="Two inputs, each multiplied by its weight, summed with the bias"></svg>
 <div id="uEq"></div>
 <div class="fare" id="uBar"></div>
-<div class="legend"><span style="--c:var(--yellow)">Fee to get in</span><span style="--c:var(--blue)">Distance part</span><span style="--c:var(--coral)">Waiting part</span></div>
+<div class="legend"><span style="--c:var(--yellow)">Bias (base fare)</span><span style="--c:var(--blue)">Distance term</span><span style="--c:var(--coral)">Waiting term</span></div>
 </div>
 </div>
-<div class="note">The prices on the arrows are called <b class="term">weights</b>. The fee to get in is called the <b class="term">bias</b>. These are the numbers a network learns, by the same nudging you saw on page 6. A big network is just a lot of these neurons.</div>
+<div class="note">The multipliers on the connections are the <b class="term">weights</b>, and the constant term is the <b class="term">bias</b>. These are the parameters a network learns, using the same update procedure as on page 6. A large network consists of many such neurons.</div>
 </section>
 <!-- ============ 9 BEND ============ -->
 <section id="bend" hidden>
 <p class="kicker">Part C · Building a neural network</p>
-<h1>Adding a bend</h1>
-<p class="intro">Now the taxi gives you the <b>first 5 minutes of waiting free</b>. After that it’s Rs 2 a minute. A straight line can’t do this, because the charge has to stay at zero for a while and then start climbing. So we add a bend: work out 2 × (minutes − 5), and if that comes out <b>below zero, use zero</b>.</p>
+<h1>Activation functions: ReLU</h1>
+<p class="intro">Suppose the <b>first 5 minutes of waiting are free</b>, and Rs 2 per minute is charged after that. A linear function cannot represent this, because the charge must remain at zero and then begin to rise. The solution is a non-linear step: compute 2 × (minutes − 5), and replace any <b>negative result with zero</b>.</p>
 <div class="grid">
 <div class="card">
 <div class="sl"><label for="bMin">Waiting time</label><output id="bMinO"></output><input id="bMin" type="range" min="0" max="20" step="1" value="3"></div>
@@ -400,276 +411,319 @@ svg{display:block;width:100%;overflow:visible}
 </div>
 <div class="card">
 <svg id="bSvg" role="img" aria-label="Waiting charge against minutes: flat at zero until 5 minutes, then rising. A dashed straight line goes below zero."></svg>
-<div class="legend"><span style="--c:var(--blue)">With the bend</span><span style="--c:var(--coral)">Straight line, no bend</span></div>
+<div class="legend"><span style="--c:var(--blue)">With ReLU</span><span style="--c:var(--coral)">Linear, without ReLU</span></div>
 </div>
 </div>
-<div class="note">Without the bend, a short wait gives a negative charge, so the taxi would be paying you. This “below zero becomes zero” step is the most common bend in deep learning. Give every helper one, add many of them together, and a network can follow almost any shape, like the rush-hour-in-the-rain extra on page 3. (The both-at-once helper there used exactly this bend.)<br><span class="tag">The names you’ll hear: <b class="term">activation function</b>, <b class="term">ReLU</b></span></div>
+<div class="note">Without it, a short wait would produce a negative charge. A function applied to a neuron’s weighted sum before the result is passed on is called an <b class="term">activation function</b>; it determines the form of the neuron’s output. This one, which sets negative values to zero, is <b class="term">ReLU</b> (rectified linear unit), the most widely used activation in deep learning. With an activation in every neuron, a network can approximate almost any non-linear relationship, such as the rush-hour and rain interaction on page 3, where the hidden neurons used exactly this function.<br><span class="tag">Key terms: <b class="term">activation function</b>, <b class="term">ReLU</b>, <b class="term">non-linearity</b></span></div>
 </section>
 <!-- ============ 9 LAYERS ============ -->
 <section id="layers" hidden>
 <p class="kicker">Part C · Building a neural network</p>
-<h1>Many neurons in layers</h1>
-<p class="intro">One neuron can only follow one straight rule (with one bend). To follow mixes like rush hour <b>and</b> rain, we use many neurons. Neurons standing side by side make a <b>layer</b>. Layers lined up one after another make a <b>network</b>.</p>
+<h1>Layers and networks</h1>
+<p class="intro">A single neuron represents one linear rule followed by one activation. To model interactions such as rush hour <b>and</b> rain, many neurons are needed. Neurons operating in parallel form a <b>layer</b>, and layers connected in sequence form a <b>network</b>.</p>
 <div class="grid">
 <div class="card">
-<h3>Build a network</h3>
-<p class="soft small">The inputs are km, rush hour and rain. The output is the fare. Every neuron is joined to every neuron in the next layer. A layer joined like this is called a <b class="term">dense</b> layer.</p>
+<h3>Network configuration</h3>
+<p class="soft small">Inputs: distance, rush hour and rain. Output: the fare. Each neuron is connected to every neuron in the following layer. A layer connected in this way is a <b class="term">dense</b> (fully connected) layer.</p>
 <div class="sl"><label for="lyL">Hidden layers</label><output id="lyLO"></output><input id="lyL" type="range" min="1" max="4" step="1" value="1"></div>
 <div class="sl"><label for="lyN">Neurons in each hidden layer</label><output id="lyNO"></output><input id="lyN" type="range" min="2" max="6" step="1" value="3"></div>
-<p class="lbl">Numbers it has to learn</p>
+<p class="lbl">Trainable parameters</p>
 <div id="lyCalc"></div>
 </div>
 <div class="card">
 <svg id="lySvg" viewBox="0 0 640 330" role="img" aria-label="Network diagram: input layer, hidden layers and output layer"></svg>
-<div class="legend"><span style="--c:var(--soft)">Every line is one weight (a price)</span><span style="--c:var(--blue)">Every neuron also has one bias (a starting value)</span></div>
+<div class="legend"><span style="--c:var(--soft)">Each connection is one weight</span><span style="--c:var(--blue)">Each neuron also has one bias</span></div>
 </div>
 </div>
-<div class="note">With 1 hidden layer of 3 neurons, this is page 3 again: the three helpers were the hidden layer. <b>Why more layers?</b> The first layer spots simple things (“is it rush hour?”). The next layer combines them into mixes (“rush hour and raining and a long ride”). More layers can follow more complicated mixes. That is the “deep” in deep learning. Real networks learn millions of these numbers.<br><span class="tag">The names you’ll hear: <b class="term">input layer</b>, <b class="term">hidden layer</b>, <b class="term">output layer</b>, <b class="term">parameters</b> (all the numbers it learns), <b class="term">dense</b> layer (every neuron joined to everything before it), <b class="term">sequential</b> model (layers in a line, one after another)</span></div>
+<div class="note">With one hidden layer of three neurons, this is the network from page 3. <b>Why add layers?</b> The first layer detects simple features (“is it rush hour?”). Later layers combine them into more complex ones (“rush hour, rain and a long distance”). Additional layers allow more complex relationships to be represented; this depth is what “deep” learning refers to. Practical networks have millions of parameters.<br><span class="tag">Key terms: <b class="term">input layer</b>, <b class="term">hidden layer</b>, <b class="term">output layer</b>, <b class="term">parameters</b> (weights and biases), <b class="term">dense</b> layer (fully connected), <b class="term">sequential</b> model (layers applied in order)</span></div>
 </section>
 
 <!-- ============ 10 LOGIT ============ -->
 <section id="logit" hidden>
-<p class="kicker">Part D · Choosing answers</p>
-<h1>The logit: a raw score</h1>
-<p class="intro">Sometimes we want a <b>yes-or-no</b> answer instead of a fare, like <b>“Will this ride cost more than Rs 100?”</b> The network adds everything up in exactly the same way as before. The raw number it has at the very end, <b>before</b> it is turned into a chance, is called the <b class="term">logit</b>.</p>
+<p class="kicker">Part D · Classification outputs</p>
+<h1>The logit</h1>
+<p class="intro">Some tasks require a <b>yes/no</b> answer rather than a fare, for example <b>“Will this ride cost more than Rs 100?”</b> The network computes its output exactly as before. The raw value of the final neuron, <b>before</b> it is converted into a probability, is called the <b class="term">logit</b>.</p>
 <div class="card logit">
-<div class="sl"><label for="gFare">Fare the network worked out</label><output id="gFareO"></output><input id="gFare" type="range" min="30" max="200" step="5" value="85"></div>
+<div class="sl"><label for="gFare">Network output (fare)</label><output id="gFareO"></output><input id="gFare" type="range" min="30" max="200" step="5" value="85"></div>
 <div id="gLogit"></div>
-<p class="small soft">A logit can be any number. Below 0 means it leans towards “no”, exactly 0 means 50/50, above 0 means it leans towards “yes”. The further from 0, the more sure it is.</p>
+<p class="small soft">A logit can take any real value. Negative values favour “no”, zero is neutral (50/50), and positive values favour “yes”. The larger the magnitude, the higher the confidence.</p>
 </div>
-<div class="note">A logit is not a chance yet: −1.5 or +4 aren’t percentages. The next page shows how the network squeezes a logit into a chance between 0% and 100%.</div>
+<div class="note">A logit is not a probability: values such as −1.5 or +4 are not percentages. The next page shows how the sigmoid function converts a logit into a probability between 0% and 100%.</div>
 </section>
 
 <!-- ============ 11 SQUEEZE ============ -->
 <section id="squeeze" hidden>
-<p class="kicker">Part D · Choosing answers</p>
-<h1>From logit to chance</h1>
-<p class="intro">A logit like −1.5 isn’t a chance yet. The network squeezes it into a number between 0% and 100% with one small formula. Big negative logits become nearly 0%, big positive logits become nearly 100%, and 0 becomes exactly 50%.</p>
+<p class="kicker">Part D · Classification outputs</p>
+<h1>Sigmoid: from logit to probability</h1>
+<p class="intro">The <b>sigmoid</b> function maps any logit to a probability between 0% and 100%: σ(z) = 1 ÷ (1 + e<sup>−z</sup>). Large negative logits approach 0%, large positive logits approach 100%, and a logit of 0 gives exactly 50%.</p>
 <div class="grid">
 <div class="card">
-<div class="sl"><label for="sqFare">Fare the network worked out</label><output id="sqFareO"></output><input id="sqFare" type="range" min="30" max="200" step="5" value="85"></div>
+<div class="sl"><label for="sqFare">Network output (fare)</label><output id="sqFareO"></output><input id="sqFare" type="range" min="30" max="200" step="5" value="85"></div>
 <div id="sqCalc"></div>
 </div>
 <div class="card">
-<svg id="sqSvg" role="img" aria-label="The S-shaped squeeze: logit along the bottom, chance up the side"></svg>
-<p class="soft small">The S-shaped squeeze. Every logit, however big or small, lands somewhere between 0% and 100%.</p>
-<table style="max-width:420px"><thead><tr><th>Logit</th><th>Chance of “yes”</th></tr></thead><tbody id="sqTab"></tbody></table>
+<svg id="sqSvg" role="img" aria-label="Sigmoid curve: logit on the horizontal axis, probability on the vertical axis"></svg>
+<p class="soft small">The sigmoid curve. Every logit maps to a value between 0% and 100%.</p>
+<table style="max-width:420px"><thead><tr><th>Logit</th><th>P(yes)</th></tr></thead><tbody id="sqTab"></tbody></table>
 </div>
 </div>
-<div class="note">Over 50%, the network answers “yes”. Under 50%, it answers “no”. The number <b>e</b> is just a fixed number, about 2.718, like π. Every calculator has it.<br><span class="tag">The names you’ll hear: <b class="term">sigmoid</b> (the squeeze), <b class="term">binary classification</b> (any yes-or-no question)</span></div>
+<div class="note">With a threshold of 50%, probabilities above it are classified as “yes” and those below as “no”. The constant <b>e</b> ≈ 2.718 is the base of the natural logarithm.<br><span class="tag">Key terms: <b class="term">sigmoid</b>, <b class="term">probability</b>, <b class="term">decision threshold</b>, <b class="term">binary classification</b> (two-class problems)</span></div>
 </section>
 
 <!-- ============ 12 CHOICES ============ -->
 <section id="choices" hidden>
-<p class="kicker">Part D · Choosing answers</p>
-<h1>Picking one of many</h1>
-<p class="intro">Some questions have more than two answers. A ride app wants to guess <b>which ride a customer will book: bike, car or van</b>. The network’s last layer now gives <b>one logit for each answer</b>. Then it turns them into chances that add up to exactly 100%, and picks the biggest.</p>
+<p class="kicker">Part D · Classification outputs</p>
+<h1>Softmax: multi-class output</h1>
+<p class="intro">Some tasks have more than two possible classes. A ride-hailing app may predict <b>which vehicle type a customer will book: bike, car or van</b>. The output layer then produces <b>one logit per class</b>. The <b>softmax</b> function converts them into probabilities that sum to 100%, and the class with the highest probability is selected.</p>
 <div class="grid">
 <div class="card">
-<p class="lbl">The three logits from the last layer</p>
+<p class="lbl">Output-layer logits</p>
 <div class="sl"><label for="ch0">Bike</label><output id="ch0O"></output><input id="ch0" type="range" min="-2" max="4" step="0.1" value="2"></div>
 <div class="sl"><label for="ch1">Car</label><output id="ch1O"></output><input id="ch1" type="range" min="-2" max="4" step="0.1" value="1"></div>
 <div class="sl"><label for="ch2">Van</label><output id="ch2O"></output><input id="ch2" type="range" min="-2" max="4" step="0.1" value="0"></div>
 </div>
 <div class="card" id="chCalc"></div>
 </div>
-<div class="note">Raising e to each logit makes every number positive, and makes bigger logits grow much bigger. Dividing by the total makes the chances add up to 100%. With only two answers, this gives exactly the same result as the squeeze on page 11.<br><span class="tag">The names you’ll hear: <b class="term">softmax</b>, <b class="term">multi-class classification</b> (picking one of many answers)</span></div>
+<div class="note">Exponentiation makes every value positive and amplifies differences between logits. Normalising by the sum makes the probabilities add up to 100%. With two classes, softmax is equivalent to the sigmoid on page 11.<br><span class="tag">Key terms: <b class="term">softmax</b>, <b class="term">multi-class classification</b>, <b class="term">class probabilities</b></span></div>
 </section>
 
 <!-- ============ 13 ENDING ============ -->
 <section id="ending" hidden>
-<p class="kicker">Part D · Choosing answers</p>
-<h1>Which ending should the network have?</h1>
-<p class="intro">Every network has the same middle: layers of neurons, each with a bend. What changes is the <b>ending</b>, the last layer and its <b class="term">activation function</b>. Pick the ending that matches your question.</p>
+<p class="kicker">Part D · Classification outputs</p>
+<h1>Choosing the output layer</h1>
+<p class="intro">The hidden layers are the same whatever the task. What changes is the <b>output layer</b>: its number of neurons and its <b class="term">activation function</b>. The output activation determines the form of the prediction: an unbounded value, a probability, or a set of probabilities that sum to 100%. Choose the output layer to match the task.</p>
 <div class="card">
 <div class="scroll"><table class="endtab">
 <thead><tr><th></th>
-<th><span class="kind">A number</span><b class="term">regression</b></th>
-<th><span class="kind">Yes or no</span><b class="term">binary classification</b></th>
-<th><span class="kind">One of many</span><b class="term">multi-class classification</b></th></tr></thead>
+<th><span class="kind">Predict a value</span><b class="term">regression</b></th>
+<th><span class="kind">Two classes</span><b class="term">binary classification</b></th>
+<th><span class="kind">Several classes</span><b class="term">multi-class classification</b></th></tr></thead>
 <tbody>
-<tr><td>Taxi question</td><td>What will the fare be?</td><td>Will this ride cost more than Rs 100?</td><td>Will the customer book a bike, car or van?</td></tr>
-<tr><td>The ending</td><td><svg id="enS0" viewBox="0 0 240 120" role="img" aria-label="One output neuron, no activation"></svg></td><td><svg id="enS1" viewBox="0 0 240 120" role="img" aria-label="One output neuron with sigmoid"></svg></td><td><svg id="enS2" viewBox="0 0 240 120" role="img" aria-label="Three output neurons with softmax"></svg></td></tr>
-<tr><td>Neurons in the last layer</td><td><b>1</b></td><td><b>1</b></td><td><b>One per answer</b> (3 here)</td></tr>
-<tr class="hl"><td>Activation at the end</td><td><b>None.</b> The number comes out as it is.</td><td><b class="term">sigmoid</b> squeezes the logit into a chance (<a href="#squeeze">page 11</a>)</td><td><b class="term">softmax</b> turns the logits into chances that add up to 100% (<a href="#choices">page 12</a>)</td></tr>
-<tr><td>What comes out</td><td><span class="chip b"><b>Rs 85</b></span></td><td><span class="chip b"><b>18%</b><small>chance of yes → no</small></span></td><td><span class="chip b"><b>Bike</b><small>66% · car 25% · van 9%</small></span></td></tr>
-<tr><td>Loss (how wrong)</td><td><b class="term">mean squared error</b> (<a href="#wrong">page 4</a>)</td><td><b class="term">binary cross-entropy</b></td><td><b class="term">categorical cross-entropy</b></td></tr>
-<tr><td>The last line in Keras</td><td><code>Dense(1)</code></td><td><code>Dense(1, activation="sigmoid")</code></td><td><code>Dense(3, activation="softmax")</code></td></tr>
+<tr><td>Taxi example</td><td>What will the fare be?</td><td>Will this ride cost more than Rs 100?</td><td>Will the customer book a bike, car or van?</td></tr>
+<tr><td>Output layer</td><td><svg id="enS0" viewBox="0 0 240 120" role="img" aria-label="One output neuron, no activation"></svg></td><td><svg id="enS1" viewBox="0 0 240 120" role="img" aria-label="One output neuron with sigmoid"></svg></td><td><svg id="enS2" viewBox="0 0 240 120" role="img" aria-label="Three output neurons with softmax"></svg></td></tr>
+<tr><td>Output neurons</td><td><b>1</b></td><td><b>1</b></td><td><b>One per class</b> (3 here)</td></tr>
+<tr class="hl"><td>Output activation</td><td><b>None</b> (linear): the value is returned unchanged.</td><td><b class="term">sigmoid</b>: logit → probability (<a href="#squeeze">page 11</a>)</td><td><b class="term">softmax</b>: logits → probabilities summing to 100% (<a href="#choices">page 12</a>)</td></tr>
+<tr><td>Example output</td><td><span class="chip b"><b>Rs 85</b></span></td><td><span class="chip b"><b>18%</b><small>P(yes) → class “no”</small></span></td><td><span class="chip b"><b>Bike</b><small>66% · car 25% · van 9%</small></span></td></tr>
+<tr><td>Loss function</td><td><b class="term">mean squared error</b> (<a href="#wrong">page 4</a>)</td><td><b class="term">binary cross-entropy</b></td><td><b class="term">categorical cross-entropy</b></td></tr>
+<tr><td>Keras output layer</td><td><code>Dense(1)</code></td><td><code>Dense(1, activation="sigmoid")</code></td><td><code>Dense(3, activation="softmax")</code></td></tr>
 </tbody></table></div>
 </div>
-<div class="note"><b>And the middle layers?</b> Use <b class="term">ReLU</b>, the “below zero becomes zero” bend from <a href="#bend">page 8</a>, whatever the question. It’s simple, fast, and works well, so it’s the usual choice. Sigmoid and softmax only go at the very end.<br><span class="tag">The names you’ll hear: <b class="term">regression</b>, <b class="term">binary classification</b>, <b class="term">multi-class classification</b>, <b class="term">cross-entropy</b> (the loss for chances)</span></div>
+<div class="note"><b>Hidden layers:</b> use <b class="term">ReLU</b> (<a href="#bend">page 8</a>) regardless of the task. It is simple, fast to compute and trains well, which makes it the standard choice. Sigmoid and softmax are used only in the output layer.<br><span class="tag">Key terms: <b class="term">regression</b>, <b class="term">binary classification</b>, <b class="term">multi-class classification</b>, <b class="term">cross-entropy</b> (loss for probabilistic outputs)</span></div>
 </section>
 
 <!-- ============ 11 NETWORK ============ -->
 <section id="network" hidden>
-<p class="kicker">Part E · Training a whole network</p>
-<h1>A small network, by hand</h1>
-<p class="intro">Now we train a whole network, with every step visible. A new yes-or-no question: on a ride app you offer a price and a driver says yes or no. <b>Will this driver accept?</b> The driver is <b>1 km</b> away and you offered <b>Rs 200</b> (written as 2). Both go into two neurons (helpers), each with a bend (page 8). Their answers go into one output: a logit, squeezed into the chance the driver accepts (pages 10–11). That is <b>9 numbers</b> to learn. This driver did accept, so the right answer is 100%. Press the four buttons in order.</p>
+<p class="kicker">Part E · Training a network</p>
+<h1>Forward pass and backpropagation</h1>
+<p class="intro" style="margin-bottom:12px">This page trains a complete network with every computation visible. The task is binary classification: a ride-hailing app offers a fare and the driver either accepts or declines. <b>Will the driver accept?</b> Inputs: pickup distance <b>1 km</b> and offered fare <b>Rs 200</b> (scaled to 2). They feed two hidden neurons with ReLU activation (page 8), followed by one output neuron whose logit passes through a sigmoid (pages 10–11). The network has <b>9 parameters</b>. This driver accepted, so the target is 100%.</p>
+<p class="intro">Each training step has <b>two directions</b>. In the <b class="term">forward pass</b>, inputs propagate <b>left to right</b> to produce a prediction. In <b class="term">backpropagation</b>, the error propagates <b>right to left</b> through the same connections, giving the gradient of the loss for every parameter. Run the four steps in order and observe the direction of flow.</p>
 <div class="grid">
 <div class="card">
-<div class="row"><button class="pri" id="kF">1 · Work out the answer</button><button id="kC">2 · Check the error</button><button id="kB">3 · Share the blame</button><button id="kU">4 · Nudge all 9 numbers</button></div>
-<div class="row"><button id="kFull">Do one whole step</button><button id="k20">Do 20 steps</button><button id="kReset">Start again</button></div>
-<div class="stats"><div><small>Chance it says yes</small><span class="big" id="kP"></span></div><div><small>Steps done</small><span class="big" id="kN"></span></div></div>
+<div class="row"><button class="pri" id="kF">1 · Forward pass →</button><button id="kC">2 · Compute the error</button><button id="kB">3 · Backpropagation ←</button><button id="kU">4 · Update 9 parameters</button></div>
+<div class="row"><button id="kFull">1 full step</button><button id="k20">20 steps</button><button id="kReset">Reset</button></div>
+<div class="stats"><div><small>P(accept)</small><span class="big" id="kP"></span></div><div><small>Training steps</small><span class="big" id="kN"></span></div></div>
 <svg id="kHist" role="img" aria-label="Chance of yes after each step"></svg>
 </div>
 <div class="card">
-<svg id="kSvg" viewBox="0 0 560 330" role="img" aria-label="Network diagram with the value of every helper and every arrow"></svg>
+<div id="kDir" class="kdir"></div>
+<svg id="kSvg" viewBox="0 0 560 330" role="img" aria-label="Network diagram showing every neuron value and weight"></svg>
 </div>
 </div>
 <div class="card" id="kCalc" style="margin-top:16px"></div>
-<div class="note"><span class="tag">The names you’ll hear: <b class="term">forward pass</b> (step 1), <b class="term">backpropagation</b> (step 3), <b class="term">weights and biases</b> (the 9 numbers)</span></div>
+<div class="note"><span class="tag">Key terms: <b class="term">forward pass</b> (step 1), <b class="term">backpropagation</b> (step 3), <b class="term">gradient</b>, <b class="term">weights and biases</b> (the 9 parameters)</span></div>
 </section>
 <!-- ============ 14 PRACTICE ============ -->
 <section id="practice" hidden>
-<p class="kicker">Part E · Training a whole network</p>
-<h1>Training in practice</h1>
-<p class="intro">Real receipts are messy: traffic and waiting make every fare a little different. Real training also uses thousands of rides, not five. Two practical ideas matter most: <b>test on rides it has never seen</b>, and <b>feed the rides in small groups</b>.</p>
+<p class="kicker">Part E · Training a network</p>
+<h1>Generalisation, batches and epochs</h1>
+<p class="intro">Real data is noisy: traffic and waiting time make every fare slightly different. Real training also uses thousands of examples, not five. Two practices are essential: <b>evaluate on data the model has not seen</b>, and <b>train in mini-batches</b>.</p>
 <div class="grid">
 <div class="card">
-<h3>1 · Learning or memorising?</h3>
-<p class="soft small">We hide 4 receipts (the test rides). The computer learns only from the other 8, then we check it on both.</p>
-<div class="toggle" role="group" aria-label="Rule"><button data-fit="line" class="on">Straight rule</button><button data-fit="wiggle">Wiggly rule</button></div>
+<h3>1 · Generalisation or overfitting?</h3>
+<p class="soft small">Four receipts are held out as a test set. The model is trained on the remaining eight and evaluated on both sets.</p>
+<div class="toggle" role="group" aria-label="Model"><button data-fit="line" class="on">Linear model</button><button data-fit="wiggle">High-degree polynomial</button></div>
 <div id="prCalc"></div>
 <p class="msg" id="prMsg"></p>
 </div>
 <div class="card">
 <svg id="prSvg" role="img" aria-label="Learning receipts, hidden test receipts and the chosen rule"></svg>
-<div class="legend"><span style="--c:var(--yellow)">Receipts it learns from</span><span style="--c:var(--card2)">Hidden test receipts (hollow)</span><span style="--c:var(--blue)">The rule</span><span style="--c:var(--coral)">Error on test receipts</span></div>
+<div class="legend"><span style="--c:var(--yellow)">Training data</span><span style="--c:var(--card2)">Test data (hollow)</span><span style="--c:var(--blue)">Model</span><span style="--c:var(--coral)">Test error</span></div>
 </div>
 </div>
 <div class="card" style="margin-top:16px">
-<h3>2 · Small groups and rounds</h3>
-<p class="soft small">With 1,000 old rides, the computer doesn’t look at all of them before every nudge. It takes a small group, nudges, then takes the next group. One round means every ride has been used once.</p>
-<p class="lbl">Group size</p>
-<div class="toggle" role="group" aria-label="Group size"><button data-batch="10">10 rides</button><button data-batch="50" class="on">50 rides</button><button data-batch="100">100 rides</button><button data-batch="1000">All 1,000</button></div>
-<div class="sl"><label for="prEp">Rounds</label><output id="prEpO"></output><input id="prEp" type="range" min="1" max="50" step="1" value="10"></div>
+<h3>2 · Mini-batches and epochs</h3>
+<p class="soft small">With 1,000 training examples, the model does not process all of them before each update. It processes one mini-batch, updates the parameters, then moves to the next batch. One epoch is a complete pass through all examples.</p>
+<p class="lbl">Batch size</p>
+<div class="toggle" role="group" aria-label="Batch size"><button data-batch="10">10</button><button data-batch="50" class="on">50</button><button data-batch="100">100</button><button data-batch="1000">1,000 (full batch)</button></div>
+<div class="sl"><label for="prEp">Epochs</label><output id="prEpO"></output><input id="prEp" type="range" min="1" max="50" step="1" value="10"></div>
 <div id="prBatch"></div>
 </div>
-<div class="note"><span class="tag">The names you’ll hear: <b class="term">training data</b> and <b class="term">test data</b>, <b class="term">overfitting</b> (memorising), <b class="term">batch</b> (a small group), <b class="term">epoch</b> (one round)</span></div>
+<div class="card" style="margin-top:16px">
+<h3>3 · Dropout: a layer that reduces overfitting</h3>
+<p class="soft small">An overfitted network relies on particular neurons and on particular combinations of them, so it memorises the training rides. A <b class="term">dropout</b> layer prevents this. At every training step it switches off a random fraction of the previous layer’s outputs (here 50%, written <code>layers.Dropout(0.5)</code>) by setting them to 0. The remaining neurons must make the prediction without them, so the network cannot depend on any single neuron and learns patterns that generalise. To keep the total signal the same, Keras multiplies the kept outputs by 1 ÷ (1 − 0.5) = 2 during training. <b>When the model makes predictions, dropout is switched off and every neuron is used.</b> Dropout has no trainable weights.</p>
+<div class="row"><button class="pri" id="doStep">Next training step</button><button id="doPred">Prediction (dropout off)</button></div>
+<svg id="doSvg" viewBox="0 0 560 215" style="max-width:640px;display:block;margin:8px auto 0" role="img" aria-label="Three inputs, a hidden layer of eight neurons followed by dropout, and one output. Dropped neurons are crossed out."></svg>
+<p class="msg" id="doMsg"></p>
+</div>
+<div class="note"><span class="tag">Key terms: <b class="term">training data</b>, <b class="term">test data</b>, <b class="term">generalisation</b>, <b class="term">overfitting</b>, <b class="term">batch size</b>, <b class="term">epoch</b>, <b class="term">dropout</b></span></div>
 </section>
 
 <!-- ============ 16 ARCHITECTURE ============ -->
 <section id="arch" hidden>
 <p class="kicker">Part F · Architectures and hardware</p>
-<h1>What is an architecture?</h1>
-<p class="intro">Every network is built from the same few parts: neurons, layers, bends. The <b>architecture</b> is the design: which kinds of layers you use, how many, and how they are joined. Think of LEGO: the same bricks can build a car, a house or a bridge. You pick the design that fits your <b>data</b>.</p>
+<h1>Neural network architectures</h1>
+<p class="intro">All networks are built from the same components: neurons, layers and activation functions. The <b>architecture</b> is the design of the network: which types of layers are used, how many, and how they are connected. The same components can be arranged in very different ways, and the right arrangement depends on the structure of the <b>data</b>.</p>
 <div class="grid">
 <div class="card">
-<p class="lbl" style="margin-top:0">What kind of data do you have?</p>
-<div class="toggle archbtn" role="group" aria-label="Kind of data"><button data-arch="0" class="on">A table of numbers</button><button data-arch="1">A picture</button><button data-arch="2">Things in order</button><button data-arch="3">Text</button><button data-arch="4">A map, pixel by pixel</button></div>
+<p class="lbl" style="margin-top:0">Data type</p>
+<div class="toggle archbtn" role="group" aria-label="Kind of data"><button data-arch="0" class="on">Tabular data</button><button data-arch="1">Images</button><button data-arch="2">Sequences / time series</button><button data-arch="3">Text</button><button data-arch="4">Pixel-wise maps</button></div>
 <div id="arInfo"></div>
 </div>
 <div class="card">
-<p class="lbl" style="margin-top:0">The design, from input to answer</p>
+<p class="lbl" style="margin-top:0">Layer structure, input to output</p>
 <div id="arFlow" class="archflow"></div>
 <p class="small soft" id="arHow"></p>
 </div>
 </div>
-<div class="note"><b>Do I have to design one myself?</b> Usually not. Experts have already designed and trained famous architectures on millions of examples. You download one and retrain only its last layers on your own data. That saves a lot of time, data and computing power.<br><span class="tag">The names you’ll hear: <b class="term">architecture</b>, <b class="term">MLP</b>, <b class="term">CNN</b>, <b class="term">RNN</b>, <b class="term">LSTM</b>, <b class="term">Transformer</b>, <b class="term">U-Net</b>, <b class="term">transfer learning</b> (reusing a trained network)</span></div>
+<div class="note"><b>Pre-trained models.</b> Architectures are rarely designed from scratch. Well-known architectures have already been trained on very large datasets. A common approach is to download one and retrain only its final layers on the new data. This reduces the data, time and computing resources required.<br><span class="tag">Key terms: <b class="term">architecture</b>, <b class="term">MLP</b>, <b class="term">CNN</b>, <b class="term">RNN</b>, <b class="term">LSTM</b>, <b class="term">Transformer</b>, <b class="term">U-Net</b>, <b class="term">transfer learning</b>, <b class="term">pre-trained model</b></span></div>
 </section>
 
 <!-- ============ 15 SHAPES ============ -->
 <section id="shapes" hidden>
 <p class="kicker">Part F · Architectures and hardware</p>
-<h1>Three architectures up close</h1>
-<p class="intro">On the last page you met the main architectures. Here you can try how three of them work inside, step by step, on taxi examples: a CNN reading a photo, an RNN reading traffic minute by minute, and a Transformer paying attention.</p>
+<h1>CNN, RNN and Transformer in detail</h1>
+<p class="intro">This page shows the core operation of three architectures from the previous page: convolution in a CNN, the recurrent hidden state in an RNN, and attention in a Transformer.</p>
 <div class="grid even">
 <div class="card">
-<h3>Pictures: a small window that slides</h3>
-<p class="soft small">To read a taxi’s number plate from a photo, the network slides a small 3 × 3 window over the picture. At each spot it multiplies and adds, just like a neuron, and writes down one number. This window looks for the edges of an upright line.</p>
-<div class="row"><button class="pri" id="shStep">Move the window</button><button id="shAll">Slide over everything</button><button id="shReset">Start again</button></div>
+<h3>Convolution (CNN)</h3>
+<p class="soft small">A CNN slides a 3 × 3 filter (kernel) across the image. At each position it multiplies the pixel values by the filter weights and sums the result, as a neuron does, producing one value of the feature map. This filter detects vertical edges.</p>
+<div class="row"><button class="pri" id="shStep">Next position</button><button id="shAll">Full image</button><button id="shReset">Reset</button></div>
 <svg id="shSvg" viewBox="0 0 560 230" role="img" aria-label="A 7 by 7 picture, a 3 by 3 window, and the numbers the window writes down"></svg>
 <div id="shCalc"></div>
-<span class="tag">The name you’ll hear: <b class="term">CNN</b> (convolutional neural network)</span>
+<span class="tag">Key terms: <b class="term">convolution</b>, <b class="term">filter (kernel)</b>, <b class="term">feature map</b></span>
 </div>
 <div class="card">
-<h3>Things in order: reading with a memory</h3>
-<p class="soft small">To guess how late a ride will be, the network reads the traffic minute by minute (0 = empty roads, 10 = jam). After each minute it updates a running memory of how bad the traffic is.</p>
-<div class="row"><button class="pri" id="rnStep">Read the next minute</button><button id="rnReset">Start again</button></div>
+<h3>Recurrent hidden state (RNN)</h3>
+<p class="soft small">To predict ride delay, an RNN reads traffic levels one minute at a time (0 = free-flowing, 10 = congested). After each step it updates its hidden state, which summarises the sequence so far.</p>
+<div class="row"><button class="pri" id="rnStep">Next time step</button><button id="rnReset">Reset</button></div>
 <div id="rnView"></div>
-<span class="tag">The name you’ll hear: <b class="term">RNN</b> (recurrent neural network)</span>
-<h3 style="margin-top:20px">Looking at everything at once</h3>
-<p class="soft small">Newer networks read all the minutes at the same time, and decide how much attention each minute deserves. Busy minutes get the most attention.</p>
+<span class="tag">Key terms: <b class="term">hidden state</b>, <b class="term">time step</b>, <b class="term">sequence</b></span>
+<h3 style="margin-top:20px">Attention (Transformer)</h3>
+<p class="soft small">A Transformer processes all time steps in parallel and assigns each an attention weight (a softmax over relevance scores). Here, the most congested minutes receive the highest weights.</p>
 <div id="tfView"></div>
-<span class="tag">The name you’ll hear: <b class="term">Transformer</b> (attention). Chat assistants use this shape.</span>
+<span class="tag">Key terms: <b class="term">self-attention</b>, <b class="term">attention weights</b></span>
 </div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Pooling (CNN)</h3>
+<p class="soft small">After a convolution, a CNN usually applies a <b class="term">pooling</b> layer. Pooling shrinks the feature map by summarising each small window (here 2 × 2, moved 2 cells at a time, a <b>stride</b> of 2) with a single number. A 4 × 4 map becomes 2 × 2: four times fewer values, so the next layers need less computation and memory. Because only a summary of each window is kept, a feature still registers if it shifts by a pixel or two. Pooling has <b>no trainable weights</b>; it is a fixed rule.</p>
+<div class="toggle" role="group" aria-label="Pooling type"><button data-pool="max" class="on">Max pooling</button><button data-pool="avg">Average pooling</button><button data-pool="gavg">Global average pooling</button><button data-pool="gmax">Global max pooling</button></div>
+<div id="poolView"></div>
+<div class="scroll"><table class="words"><tbody>
+<tr><td><b>Max pooling</b></td><td>Keeps the largest value in each window: the strongest response of the filter. The most common choice between convolution layers.</td><td><code>layers.MaxPooling2D(2)</code></td></tr>
+<tr><td><b>Average pooling</b></td><td>Keeps the mean of each window. Smoother, but weak features are diluted.</td><td><code>layers.AveragePooling2D(2)</code></td></tr>
+<tr><td><b>Global average pooling</b></td><td>Averages the whole feature map into one value per filter. Used at the end of modern CNNs, before the final Dense layer.</td><td><code>layers.GlobalAveragePooling2D()</code></td></tr>
+<tr><td><b>Global max pooling</b></td><td>Keeps the single largest value of the whole feature map: “did this feature appear anywhere?”</td><td><code>layers.GlobalMaxPooling2D()</code></td></tr>
+</tbody></table></div>
+<span class="tag">Key terms: <b class="term">pooling</b>, <b class="term">max pooling</b>, <b class="term">average pooling</b>, <b class="term">global average pooling</b>, <b class="term">stride</b>, <b class="term">downsampling</b></span>
 </div>
 </section>
 
 <!-- ============ 16 HARDWARE ============ -->
 <section id="hardware" hidden>
 <p class="kicker">Part F · Architectures and hardware</p>
-<h1>Why deep learning needs special hardware</h1>
-<p class="intro">Training is the same small sum (multiply, then add) done billions of times. A normal processor (<b>CPU</b>) has a few strong workers. A graphics card (<b>GPU</b>) has thousands of simple workers that all do sums at the same time. For deep learning, thousands of simple workers win.</p>
+<h1>Hardware for deep learning</h1>
+<p class="intro">Training consists of the same operation, multiply and add, repeated billions of times. A <b>CPU</b> has a small number of powerful cores optimised for sequential tasks. A <b>GPU</b> has thousands of simpler cores that execute these operations in parallel, which makes it far better suited to deep learning.</p>
 <div class="grid">
 <div class="card">
-<h3>How long would training take?</h3>
-<p class="soft small">Example: a well-known picture network (ResNet-50) needs about <b>12 billion sums</b> to learn from one photo.</p>
-<div class="sl"><label for="hwImg">Photos to learn from</label><output id="hwImgO"></output><input id="hwImg" type="range" min="0" max="4" step="1" value="2"></div>
-<div class="sl"><label for="hwEp">Rounds through all the photos</label><output id="hwEpO"></output><input id="hwEp" type="range" min="1" max="50" step="1" value="10"></div>
+<h3>Estimated training time</h3>
+<p class="soft small">Example: training ResNet-50, a standard image model, requires about <b>12 billion operations</b> per image.</p>
+<div class="sl"><label for="hwImg">Training images</label><output id="hwImgO"></output><input id="hwImg" type="range" min="0" max="4" step="1" value="2"></div>
+<div class="sl"><label for="hwEp">Epochs</label><output id="hwEpO"></output><input id="hwEp" type="range" min="1" max="50" step="1" value="10"></div>
 <div id="hwCalc"></div>
 </div>
 <div class="card">
-<h3>The race</h3>
+<h3>Comparison by processor</h3>
 <div id="hwRace"></div>
-<p class="small soft">Best-case times, using each chip’s top speed. Real training is often 2 to 3 times slower, but the gap between CPU and GPU stays just as big.</p>
+<p class="small soft">Best-case times at peak throughput. Actual training is typically 2–3 times slower, but the relative difference between CPU and GPU remains.</p>
 </div>
 </div>
 <div class="card" style="margin-top:16px">
-<h3>Will the model fit in the GPU’s memory?</h3>
-<p class="soft small">Every number the model learns takes 4 bytes. Training needs about 4 times more room: the numbers themselves, their blame, and two extra notes the nudging keeps for each number.</p>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Numbers it learns</th><th>Memory to use it</th><th>Memory to train it</th><th>Train on a T4 (16 GB, free on Colab)</th><th>Train on an A100 (80 GB)</th></tr></thead><tbody id="hwTab"></tbody></table></div>
+<h3>GPU memory requirements</h3>
+<p class="soft small">Each parameter occupies 4 bytes (32-bit float). Training requires about four times as much: the parameters, their gradients, and two optimizer states per parameter (as in Adam).</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Parameters</th><th>Inference memory</th><th>Training memory</th><th>T4 (16 GB, Colab free tier)</th><th>A100 (80 GB)</th></tr></thead><tbody id="hwTab"></tbody></table></div>
 </div>
-<div class="note">Models too big for one GPU are trained on many GPUs (or Google’s TPUs) linked together in large computer clusters. That is what <b class="term">HPC</b> (high-performance computing) means for deep learning.<br><span class="tag">The names you’ll hear: <b class="term">CPU</b>, <b class="term">GPU</b>, <b class="term">TPU</b>, <b class="term">GPU memory (VRAM)</b>, <b class="term">HPC</b></span></div>
+<div class="note">Models too large for a single GPU are trained across many GPUs (or Google TPUs) connected in a cluster. This is the role of <b class="term">HPC</b> (high-performance computing) in deep learning.<br><span class="tag">Key terms: <b class="term">CPU</b>, <b class="term">GPU</b>, <b class="term">TPU</b>, <b class="term">VRAM</b>, <b class="term">parallel computing</b>, <b class="term">HPC</b></span></div>
 </section>
 
 <!-- ============ 17 LIBRARIES ============ -->
 <section id="libs" hidden>
-<p class="kicker">Part G · From the lab to real code</p>
-<h1>The toolbox: Python libraries</h1>
-<p class="intro">Nobody writes the guessing, nudging and blame-sharing by hand. Free Python libraries do it for us. These are the ones you’ll meet in the notebooks.</p>
+<p class="kicker">Part G · From concepts to code</p>
+<h1>Python libraries</h1>
+<p class="intro">In practice, prediction, gradient computation and parameter updates are handled by open-source Python libraries. The following libraries are used in the notebooks.</p>
 <div class="cards" id="libCards"></div>
 </section>
 
 <!-- ============ 18 CODE ============ -->
 <section id="code" hidden>
-<p class="kicker">Part G · From the lab to real code</p>
-<h1>Our taxi in code</h1>
-<p class="intro">Here is the lab written as real Python. Each line does something you already did by hand. Click a page link to go back to it.</p>
+<p class="kicker">Part G · From concepts to code</p>
+<h1>The taxi model in code</h1>
+<p class="intro">The concepts from this lab expressed in Python. Each line corresponds to a step covered earlier; the page links lead back to the relevant explanation.</p>
 <div class="card">
 <h3>Traditional ML with scikit-learn</h3>
 <div class="code" id="cdA"></div>
-<p class="soft small">It finds Rs 10 per km and Rs 20 to get in, the same numbers the receipts gave us, and prices an 8 km ride at Rs 100.</p>
+<p class="soft small">The model recovers a rate of Rs 10 per km and a base fare of Rs 20, and predicts Rs 100 for an 8 km ride.</p>
 </div>
 <div class="card" style="margin-top:16px">
 <h3>Deep learning with Keras</h3>
 <div class="code" id="cdB"></div>
-<p class="lbl">What the model looks like</p>
-<div class="seqrow"><div><b>Input</b><small>3 numbers: km, rush, rain</small></div><span>→</span><div class="d"><b>Dense(16)</b><small>16 neurons + ReLU bend</small></div><span>→</span><div class="d"><b>Dense(16)</b><small>16 neurons + ReLU bend</small></div><span>→</span><div class="o"><b>Dense(1)</b><small>1 neuron: the fare</small></div></div>
-<p class="soft small" style="margin-top:4px">The whole row of boxes is the <b>Sequential</b> model: the ride’s numbers go in on the left and pass through each layer in turn.</p>
-<p class="lbl">What the words mean</p>
+<p class="lbl">Model structure</p>
+<div class="seqrow"><div><b>Input</b><small>3 features: distance, rush hour, rain</small></div><span>→</span><div class="d"><b>Dense(16)</b><small>16 neurons, ReLU</small></div><span>→</span><div class="d"><b>Dense(16)</b><small>16 neurons, ReLU</small></div><span>→</span><div class="o"><b>Dense(1)</b><small>1 neuron: fare</small></div></div>
+<p class="soft small" style="margin-top:4px">Together the layers form a <b>Sequential</b> model: the input passes through each layer in order.</p>
+<p class="lbl">Reference</p>
 <div class="scroll"><table class="words"><tbody>
-<tr><td><code>keras.Sequential([...])</code></td><td>A network made of layers in a line, one after another. The data goes through them in order. <b class="term">sequential</b></td><td><a href="#layers">page 9</a></td></tr>
-<tr><td><code>keras.Input(shape=(3,))</code></td><td>What goes in: 3 numbers for every ride.</td><td><a href="#deep">page 3</a></td></tr>
-<tr><td><code>layers.Dense(16)</code></td><td>One layer of 16 neurons. <b>Dense</b> means every neuron is joined to every number coming from the layer before, like the diagram on page 9. <b class="term">dense</b></td><td><a href="#layers">page 9</a></td></tr>
-<tr><td><code>activation="relu"</code></td><td>Give each neuron in this layer the bend: below zero becomes zero.</td><td><a href="#bend">page 8</a></td></tr>
-<tr><td><code>model.compile(...)</code></td><td>Choose how to measure wrongness (the loss) and how to step downhill (the optimizer and its step size).</td><td><a href="#valley">page 5</a></td></tr>
-<tr><td><code>model.fit(...)</code></td><td>Train: guess, measure, share the blame, nudge. Again and again, in small groups, for many rounds.</td><td><a href="#network">page 14</a></td></tr>
-<tr><td><code>model.predict(...)</code></td><td>Use the trained network on new rides.</td><td><a href="#normal">page 1</a></td></tr>
+<tr><td><code>keras.Sequential([...])</code></td><td>A model composed of layers applied in sequence. <b class="term">sequential</b></td><td><a href="#layers">page 9</a></td></tr>
+<tr><td><code>keras.Input(shape=(3,))</code></td><td>Defines the input: 3 features per ride.</td><td><a href="#deep">page 3</a></td></tr>
+<tr><td><code>layers.Dense(16)</code></td><td>A fully connected layer of 16 neurons: each neuron receives every output of the previous layer. <b class="term">dense</b></td><td><a href="#layers">page 9</a></td></tr>
+<tr><td><code>activation="relu"</code></td><td>Applies the ReLU activation to each neuron in the layer.</td><td><a href="#bend">page 8</a></td></tr>
+<tr><td><code>model.compile(...)</code></td><td>Specifies the loss function and the optimizer (e.g. SGD or Adam) with its learning rate.</td><td><a href="#valley">page 5</a></td></tr>
+<tr><td><code>model.fit(...)</code></td><td>Trains the model: forward pass, loss, backpropagation and update, over mini-batches for the given number of epochs.</td><td><a href="#network">page 14</a></td></tr>
+<tr><td><code>model.predict(...)</code></td><td>Generates predictions for new data.</td><td><a href="#normal">page 1</a></td></tr>
 </tbody></table></div>
-<p class="soft small"><b>model.fit</b> does pages 4 to 6 and 14 for you, thousands of times: guess, measure the wrongness, share the blame backwards, nudge every number.</p>
+<p class="soft small"><b>model.fit</b> automates pages 4 to 6 and 14: forward pass, loss computation, backpropagation and parameter updates, repeated over many batches.</p>
 </div>
 <div class="card" style="margin-top:16px">
-<h3>Changing the question</h3>
+<h3>Adapting the output for other tasks</h3>
 <div class="code" id="cdC"></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Common layer types</h3>
+<p class="soft small">A Keras model is built from layers. Some layers have <b>trainable weights</b> that training adjusts; others apply a <b>fixed rule</b> and have no weights.</p>
+<div class="scroll"><table class="words"><thead><tr><th>Layer</th><th>What it does</th><th>Typical use</th><th>Weights</th><th>Explained</th></tr></thead><tbody>
+<tr><td><code>keras.Input(shape=(3,))</code></td><td>Declares the shape of one example, e.g. 3 features per ride.</td><td>Start of every model</td><td>None</td><td><a href="#deep">page 3</a></td></tr>
+<tr><td><code>layers.Normalization()</code></td><td>Rescales each input feature to mean 0 and standard deviation 1, so that distance in km and a 0/1 rain flag are on a similar scale. Learns the mean and variance from the training data with <code>adapt()</code>.</td><td>First layer for tabular data</td><td>Statistics only</td><td>—</td></tr>
+<tr><td><code>layers.Dense(16)</code></td><td><b class="term">Dense</b> (fully connected): every neuron receives every output of the previous layer.</td><td>Tabular data; final layers of most networks</td><td>Yes</td><td><a href="#layers">page 9</a></td></tr>
+<tr><td><code>layers.Conv2D(16, 3)</code></td><td><b class="term">Convolution</b>: slides 16 filters of 3 × 3 over the image and produces 16 feature maps.</td><td>Images (CNN)</td><td>Yes</td><td><a href="#shapes">page 17</a></td></tr>
+<tr><td><code>layers.MaxPooling2D(2)</code><br><code>layers.AveragePooling2D(2)</code></td><td><b class="term">Pooling</b>: shrinks each feature map by keeping the maximum or the mean of each 2 × 2 window.</td><td>CNN, after convolutions</td><td>None</td><td><a href="#shapes">page 17</a></td></tr>
+<tr><td><code>layers.Flatten()</code></td><td><b class="term">Flatten</b>: reshapes the feature maps into one long vector, e.g. 5 × 5 × 16 = 400 values, so that Dense layers can use them.</td><td>CNN, between the last convolution and the Dense layers</td><td>None</td><td>—</td></tr>
+<tr><td><code>layers.GlobalAveragePooling2D()</code></td><td>Averages each feature map to one value: 16 maps give 16 values. A smaller alternative to Flatten.</td><td>End of modern CNNs</td><td>None</td><td><a href="#shapes">page 17</a></td></tr>
+<tr><td><code>layers.Dropout(0.5)</code></td><td><b class="term">Dropout</b>: during training, sets a random 50% of the outputs to 0. Off during prediction.</td><td>After Dense layers, to reduce overfitting</td><td>None</td><td><a href="#practice">page 15</a></td></tr>
+<tr><td><code>layers.BatchNormalization()</code></td><td><b class="term">Batch normalisation</b>: rescales the outputs of a layer within each mini-batch to mean 0 and standard deviation 1, then applies a learned scale and shift. Makes training faster and more stable.</td><td>After Conv2D or Dense layers in deep networks</td><td>Yes (scale and shift)</td><td>—</td></tr>
+<tr><td><code>layers.Embedding(10000, 64)</code></td><td><b class="term">Embedding</b>: converts each word ID (one of 10,000 words) into a learned vector of 64 numbers; words used in similar ways get similar vectors.</td><td>Text: first layer of RNN and Transformer models</td><td>Yes</td><td>—</td></tr>
+<tr><td><code>layers.LSTM(32)</code><br><code>layers.GRU(32)</code></td><td>Recurrent layers: read a sequence one step at a time and carry a hidden state. <b class="term">LSTM</b> (Long Short-Term Memory) and <b class="term">GRU</b> (Gated Recurrent Unit) use gates to keep long-range information.</td><td>Sequences, time series</td><td>Yes</td><td><a href="#shapes">page 17</a></td></tr>
+<tr><td><code>layers.MultiHeadAttention(4, 64)</code></td><td><b class="term">Attention</b>: every position of the input weighs every other position; 4 heads learn 4 different kinds of relationship.</td><td>Transformer</td><td>Yes</td><td><a href="#shapes">page 17</a></td></tr>
+<tr><td><code>layers.UpSampling2D(2)</code><br><code>layers.Conv2DTranspose(16, 3, strides=2)</code></td><td>Enlarge feature maps again, the reverse of pooling. UpSampling repeats values; Conv2DTranspose learns how to enlarge.</td><td>Decoder of U-Net, segmentation</td><td>UpSampling: none; Conv2DTranspose: yes</td><td><a href="#arch">page 16</a></td></tr>
+</tbody></table></div>
+<p class="lbl">A typical small CNN, layer by layer</p>
+<div class="seqrow many"><div><b>Input</b><small>image 28 × 28</small></div><span>→</span><div class="d"><b>Conv2D</b><small>16 filters</small></div><span>→</span><div><b>MaxPooling2D</b><small>halves size</small></div><span>→</span><div class="d"><b>Conv2D</b><small>32 filters</small></div><span>→</span><div><b>MaxPooling2D</b><small>halves size</small></div><span>→</span><div><b>Flatten</b><small>one vector</small></div><span>→</span><div class="d"><b>Dense</b><small>ReLU</small></div><span>→</span><div><b>Dropout</b><small>0.5</small></div><span>→</span><div class="o"><b>Dense</b><small>softmax</small></div></div>
 </div>
 </section>
 
 <!-- ============ 19 NOTEBOOKS ============ -->
 <section id="notebooks" hidden>
-<p class="kicker">Part G · From the lab to real code</p>
-<h1>Example notebooks: real problems</h1>
-<p class="intro">Now the same ideas on real-life problems. Every notebook runs on a normal laptop, no GPU needed. Open it in Jupyter or Google Colab and run the cells from top to bottom.</p>
+<p class="kicker">Part G · From concepts to code</p>
+<h1>Example notebooks</h1>
+<p class="intro">The same methods applied to real datasets. Open a notebook in Jupyter or Google Colab and run the cells in order. For the image notebooks, Colab’s free GPU reduces training time considerably (page 18).</p>
 <div class="cards" id="nbCards"></div>
 </section>
 
@@ -690,14 +744,14 @@ const rs=(v,d=0)=>'Rs '+f(v,d);
 const RIDES=[[1,30],[2,40],[3,50],[4,60],[5,70]];
 
 /* ---------- pages + sidebar ---------- */
-const PG=[['start','Start',''],['normal','Normal programming','A'],['ml','Traditional machine learning','A'],['deep','Deep learning','A'],
-['wrong','How wrong is a guess?','B'],['valley','Which way to move?','B'],['byhand','One learning step by hand','B'],
-['neuron','One neuron','C'],['bend','Adding a bend','C'],['layers','Many neurons in layers','C'],
-['logit','The logit','D'],['squeeze','From logit to chance','D'],['choices','Picking one of many','D'],['ending','Which ending to use?','D'],
-['network','Training a network by hand','E'],['practice','Training in practice','E'],
-['arch','What is an architecture?','F'],['shapes','Three architectures up close','F'],['hardware','Special hardware','F'],
-['libs','Python libraries','G'],['code','Our taxi in code','G'],['notebooks','Example notebooks','G']];
-const PART={A:'From rules to learning',B:'How a computer learns',C:'Building a neural network',D:'Choosing answers',E:'Training a whole network',F:'Architectures and hardware',G:'From the lab to real code'};
+const PG=[['start','Start',''],['normal','Rule-based programming','A'],['ml','Traditional machine learning','A'],['deep','Deep learning','A'],
+['wrong','Loss functions','B'],['valley','Gradient descent','B'],['byhand','Training step by step','B'],
+['neuron','The artificial neuron','C'],['bend','Activation functions','C'],['layers','Layers and networks','C'],
+['logit','The logit','D'],['squeeze','Sigmoid','D'],['choices','Softmax','D'],['ending','Choosing the output layer','D'],
+['network','Forward pass and backpropagation','E'],['practice','Generalisation, batches, epochs','E'],
+['arch','Network architectures','F'],['shapes','CNN, RNN and Transformer','F'],['hardware','Hardware','F'],
+['libs','Python libraries','G'],['code','The model in code','G'],['notebooks','Example notebooks','G']];
+const PART={A:'From rules to learning',B:'How models learn',C:'Building a neural network',D:'Classification outputs',E:'Training a network',F:'Architectures and hardware',G:'From concepts to code'};
 let nav='',lp='';
 PG.forEach(([id,t,p],i)=>{if(p&&p!==lp){nav+=`<div class="part">${p} · ${PART[p]}</div>`;lp=p}nav+=`<a href="#${id}" data-id="${id}"><i>${i||'·'}</i>${t}</a>`});
 $('nav').innerHTML=nav;
@@ -762,7 +816,7 @@ function ridesChart(svg,m,c,o={}){
   let km=3;
   function draw(){
     const fare=20+10*km,max=170;
-    $('nEq').innerHTML=eqn(chip('Rs 20','to get in','y'),op('+'),chip('Rs 10','per km','y'),op('×'),chip(km+' km','distance'),op('='),chip(rs(fare),'fare','y big'));
+    $('nEq').innerHTML=eqn(chip('Rs 20','base fare','y'),op('+'),chip('Rs 10','rate per km','y'),op('×'),chip(km+' km','distance'),op('='),chip(rs(fare),'fare','y big'));
     let b=`<div class="seg y1" style="width:${20/max*100}%">20</div>`;
     for(let i=0;i<km;i++)b+=`<div class="seg y2" style="width:${10/max*100}%">10</div>`;
     $('nBar').innerHTML=b;
@@ -774,30 +828,30 @@ function ridesChart(svg,m,c,o={}){
 /* ---------- 2 ml ---------- */
 {
   $('mlRec').innerHTML=RIDES.map(([x,y],i)=>`<div class="receipt">Ride ${i+1}<br>${x} km<b>Rs ${y}</b></div>`).join('');
-  $('mlStep1').innerHTML=RIDES.slice(1).map(([x,y],i)=>eqn(chip(rs(y),x+' km','y'),op('−'),chip(rs(RIDES[i][1]),RIDES[i][0]+' km','y'),op('='),chip('Rs 10','1 km more','b'))).join('');
+  $('mlStep1').innerHTML=RIDES.slice(1).map(([x,y],i)=>eqn(chip(rs(y),x+' km','y'),op('−'),chip(rs(RIDES[i][1]),RIDES[i][0]+' km','y'),op('='),chip('Rs 10','per additional km','b'))).join('');
   const pick=i=>{const [x,y]=RIDES[i];
-    $('mlStep2').innerHTML=eqn(chip(rs(y),'Ride '+(i+1)+' paid','y'),op('−'),chip(rs(x*10),x+' km × Rs 10','b'),op('='),chip('Rs 20','left over','y big'));
+    $('mlStep2').innerHTML=eqn(chip(rs(y),'Ride '+(i+1)+' fare','y'),op('−'),chip(rs(x*10),x+' km × Rs 10','b'),op('='),chip('Rs 20','base fare','y big'));
     $('mlBar').innerHTML=`<div class="seg y1" style="width:${20/70*100}%">20</div>`+Array.from({length:x},()=>`<div class="seg bl" style="width:${10/70*100}%">10</div>`).join('');};
   group('ride',v=>pick(+v));pick(2);
   const GS=[[3,5],[6,10],[8,14],[9.5,18],[10,20]];
   let n=0,m=null,c=0,found=false,nk=8;
-  function reset(){n=0;m=null;c=0;found=false;$('mlGo').disabled=false;$('mlGo').textContent='Make a guess'}
+  function reset(){n=0;m=null;c=0;found=false;$('mlGo').disabled=false;$('mlGo').textContent='First estimate'}
   function draw(){
     const old=F=>GS.slice(0,Math.max(0,n-1)).map(([a,b])=>`<line x1="${F.X(0)}" y1="${F.Y(b)}" x2="${F.X(12)}" y2="${F.Y(a*12+b)}" stroke="var(--blue)" stroke-opacity=".25" stroke-width="2" stroke-dasharray="6 5" ${F.cp}/>`).join('');
-    ridesChart($('mlSvg'),m,c,{xmax:12,ymax:160,gaps:!found,extra:F=>old(F)+(found?`<circle cx="${F.X(nk)}" cy="${F.Y(m*nk+c)}" r="9" fill="none" stroke="var(--blue)" stroke-width="3"/><text x="${F.X(nk)-12}" y="${F.Y(m*nk+c)-16}" text-anchor="end" class="lb">new ride: ${nk} km → ${rs(m*nk+c)}</text><circle cx="${F.X(0)}" cy="${F.Y(c)}" r="7" fill="var(--blue)"/><text x="${F.X(0)+12}" y="${F.Y(c)+22}" class="lb" style="fill:var(--blue)">0 km → ${rs(c)}: the fee to get in</text>`:'')});
-    if(!n){$('mlMsg').textContent='The computer knows nothing yet, so its first guess will be wild.';$('mlMsg').className='msg';$('mlFound').innerHTML='';}
+    ridesChart($('mlSvg'),m,c,{xmax:12,ymax:160,gaps:!found,extra:F=>old(F)+(found?`<circle cx="${F.X(nk)}" cy="${F.Y(m*nk+c)}" r="9" fill="none" stroke="var(--blue)" stroke-width="3"/><text x="${F.X(nk)-12}" y="${F.Y(m*nk+c)-16}" text-anchor="end" class="lb">new ride: ${nk} km → ${rs(m*nk+c)}</text><circle cx="${F.X(0)}" cy="${F.Y(c)}" r="7" fill="var(--blue)"/><text x="${F.X(0)+12}" y="${F.Y(c)+22}" class="lb" style="fill:var(--blue)">0 km → ${rs(c)}: the base fare</text>`:'')});
+    if(!n){$('mlMsg').textContent='The model has no information yet, so its first estimate is arbitrary.';$('mlMsg').className='msg';$('mlFound').innerHTML='';}
     else{const g=m*3+c,num=v=>f(v,v%1?1:0);
       $('mlMsg').textContent='';$('mlMsg').className='msg';
       $('mlFound').innerHTML=
-        lbl(`Guess ${n} of 5: the computer guesses`)+eqn(chip('Rs '+num(m),'per km','b'),chip('Rs '+num(c),'to get in','b'))+
-        lbl('Check: with this guess, what does a 3 km ride cost?')+eqn(chip('Rs '+num(c),'to get in','b'),op('+'),chip('Rs '+num(m),'per km','b'),op('×'),chip('3 km'),op('='),chip('Rs '+num(g),'its answer','b'))+
-        lbl('Compare with the real 3 km receipt')+eqn(chip('Rs '+num(g),'its answer','b'),op(found?'=':'≠'),chip('Rs 50','the receipt','y'))+
-        (found?`<p class="msg good">✓ Right! Both numbers are correct, and the line now goes through all five receipts. The same two numbers you found by subtracting.</p>`
-              :`<p class="msg bad">✗ Wrong. Rs ${num(g)} is less than Rs 50, so the guess is too small. The computer will try bigger numbers.</p>`);}
+        lbl(`Estimate ${n} of 5`)+eqn(chip('Rs '+num(m),'rate per km','b'),chip('Rs '+num(c),'base fare','b'))+
+        lbl('Prediction for the 3 km ride')+eqn(chip('Rs '+num(c),'base fare','b'),op('+'),chip('Rs '+num(m),'rate per km','b'),op('×'),chip('3 km'),op('='),chip('Rs '+num(g),'prediction','b'))+
+        lbl('Compare with the actual 3 km fare')+eqn(chip('Rs '+num(g),'prediction','b'),op(found?'=':'≠'),chip('Rs 50','actual','y'))+
+        (found?`<p class="msg good">✓ Correct. Both parameters match, and the line passes through all five receipts. These are the same values obtained by subtraction.</p>`
+              :`<p class="msg bad">✗ Incorrect. The prediction of Rs ${num(g)} is below the actual Rs 50, so the estimate is too low. The next estimate increases both parameters.</p>`);}
     $('mlKm').disabled=!found;
-    $('mlNew').innerHTML=found?eqn(chip(rs(c,1),'to get in','b'),op('+'),chip(rs(m,1),'per km','b'),op('×'),chip(nk+' km'),op('='),chip(rs(m*nk+c),'its price','b big')):'<p class="soft">Let the computer find the two numbers first, then it can price a ride it has never seen.</p>';
+    $('mlNew').innerHTML=found?eqn(chip(rs(c,1),'base fare','b'),op('+'),chip(rs(m,1),'rate per km','b'),op('×'),chip(nk+' km'),op('='),chip(rs(m*nk+c),'predicted fare','b big')):'<p class="soft">Once both parameters are learned, the model can predict the fare for a ride it has not seen.</p>';
   }
-  $('mlGo').onclick=()=>{if(found)return;[m,c]=GS[n];n++;found=n===GS.length;$('mlGo').disabled=found;$('mlGo').textContent=found?'Found it':'Make a better guess';draw()};
+  $('mlGo').onclick=()=>{if(found)return;[m,c]=GS[n];n++;found=n===GS.length;$('mlGo').disabled=found;$('mlGo').textContent=found?'Converged':'Next estimate';draw()};
   $('mlReset').onclick=()=>{reset();draw()};
   reset();slider('mlKm',v=>v+' km',v=>{nk=v;draw()}).u();draws.ml=draw;
 }
@@ -805,28 +859,30 @@ function ridesChart(svg,m,c,o={}){
 /* ---------- 3 deep ---------- */
 {
   let km=5,rush=0,rain=0;
+  /* fully connected: 3 inputs -> 3 hidden ReLU neurons -> 1 output. Every connection has a non-zero weight. */
+  const WH=[[10,15,15],[2,40,40],[2,30,30]],BH=[20,-70,-60],WO=[1,4,-4];
   function draw(){
-    const A=20+10*km,B=15*rush+15*rain,z=rush+rain-1,Cc=Math.max(0,z)*40,fare=A+B+Cc;
+    const x=[km,rush,rain],Z=WH.map((w,h)=>w[0]*x[0]+w[1]*x[1]+w[2]*x[2]+BH[h]),Hh=Z.map(z=>Math.max(0,z)),fare=WO.reduce((a,w,h)=>a+w*Hh[h],0);
+    const tariff=20+10*km+15*rush+15*rain+40*rush*rain;
     const yes=v=>v?'yes':'no';
     let s='';
-    const In=[[70,55,km+' km','distance'],[70,150,yes(rush),'rush hour'],[70,245,yes(rain),'rain']],Hp=[[330,55,'Distance helper',A],[330,150,'Busy-time helper',B],[330,245,'Both-at-once helper',Cc]],Out=[565,150];
-    const wire=(a,b,on,col)=>`<line x1="${a[0]+38}" y1="${a[1]}" x2="${b[0]-80}" y2="${b[1]}" stroke="${on?col:'var(--line)'}" stroke-width="${on?3.5:2}"/>`;
-    s+=wire(In[0],Hp[0],1,'var(--yellow)');
-    s+=wire(In[1],Hp[1],rush,'var(--blue)')+wire(In[2],Hp[1],rain,'var(--blue)');
-    s+=wire(In[1],Hp[2],rush,'var(--coral)')+wire(In[2],Hp[2],rain,'var(--coral)');
-    const hc=['var(--yellow)','var(--blue)','var(--coral)'];
-    Hp.forEach((h,i)=>s+=`<line x1="${h[0]+80}" y1="${h[1]}" x2="${Out[0]-42}" y2="${Out[1]}" stroke="${h[3]?hc[i]:'var(--line)'}" stroke-width="${h[3]?3.5:2}"/>`);
-    In.forEach(([x,y,v,t])=>s+=`<circle cx="${x}" cy="${y}" r="36" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" class="lb">${v}</text><text x="${x}" y="${y+52}" text-anchor="middle" class="al">${t}</text>`);
-    Hp.forEach(([x,y,t,v],i)=>s+=`<rect x="${x-80}" y="${y-30}" width="160" height="60" rx="12" fill="var(--card2)" stroke="${v?hc[i]:'var(--line)'}" stroke-width="2"/><text x="${x}" y="${y-6}" text-anchor="middle" class="al">${t}</text><text x="${x}" y="${y+17}" text-anchor="middle" class="lb" style="fill:${v?['var(--amber)','var(--blue)','var(--coral)'][i]:'var(--soft)'}">+ Rs ${v}</text>`);
+    const In=[[70,55,km+' km','distance'],[70,150,yes(rush),'rush hour'],[70,245,yes(rain),'rain']],Hp=[[330,55,'Hidden neuron 1',Hh[0]],[330,150,'Hidden neuron 2',Hh[1]],[330,245,'Hidden neuron 3',Hh[2]]],Out=[565,150];
+    const hc=['var(--yellow)','var(--blue)','var(--coral)'],ht=['var(--amber)','var(--blue)','var(--coral)'];
+    const wire=(a,b,on,col)=>`<line x1="${a[0]+38}" y1="${a[1]}" x2="${b[0]-80}" y2="${b[1]}" stroke="${on?col:'#B3BAC5'}" stroke-width="${on?3:2}"/>`;
+    for(let h=0;h<3;h++)for(let k=0;k<3;k++)if(!x[k])s+=wire(In[k],Hp[h],0);
+    for(let h=0;h<3;h++)for(let k=0;k<3;k++)if(x[k])s+=wire(In[k],Hp[h],1,hc[h]);
+    Hp.forEach((h,i)=>s+=`<line x1="${h[0]+80}" y1="${h[1]}" x2="${Out[0]-42}" y2="${Out[1]}" stroke="${h[3]?hc[i]:'#B3BAC5'}" stroke-width="${h[3]?3.5:2}"/>`);
+    In.forEach(([x0,y,v,t])=>s+=`<circle cx="${x0}" cy="${y}" r="36" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="${x0}" y="${y+5}" text-anchor="middle" class="lb">${v}</text><text x="${x0}" y="${y+52}" text-anchor="middle" class="al">${t}</text>`);
+    Hp.forEach(([x0,y,t,v],i)=>s+=`<rect x="${x0-80}" y="${y-30}" width="160" height="60" rx="12" fill="var(--card2)" stroke="${v?hc[i]:'var(--line)'}" stroke-width="2"/><text x="${x0}" y="${y-6}" text-anchor="middle" class="al">${t}</text><text x="${x0}" y="${y+17}" text-anchor="middle" class="lb" style="fill:${v?ht[i]:'var(--soft)'}">output ${v}</text>`);
     s+=`<circle cx="${Out[0]}" cy="${Out[1]}" r="42" fill="var(--yt)" stroke="var(--yellow)" stroke-width="3"/><text x="${Out[0]}" y="${Out[1]+6}" text-anchor="middle" class="lb" style="fill:var(--amber);font-size:17px">Rs ${fare}</text><text x="${Out[0]}" y="${Out[1]+60}" text-anchor="middle" class="al">fare</text>`;
     $('dSvg').innerHTML=s;
-    const n=v=>v?'1':'0';
-    $('dCalc').innerHTML=
-      lbl('Distance helper')+eqn(chip('Rs 20','to get in'),op('+'),chip('Rs 10','per km'),op('×'),chip(km+' km'),op('='),chip(rs(A),'','y'))+
-      lbl('Busy-time helper')+eqn(chip('Rs 15'),op('×'),chip(n(rush),'rush hour'),op('+'),chip('Rs 15'),op('×'),chip(n(rain),'rain'),op('='),chip(rs(B),'','b'))+
-      lbl('Both-at-once helper (only switches on when both are yes)')+eqn(chip(n(rush),'rush hour'),op('+'),chip(n(rain),'rain'),op('−'),chip('1'),op('='),chip(f(z,0)),op('→'),chip(f(Math.max(0,z),0),z<0?'below 0, so 0':'kept'),op('×'),chip('Rs 40'),op('='),chip(rs(Cc),'','r'))+
-      lbl('Add up what the helpers say')+eqn(chip(rs(A),'distance','y'),op('+'),chip(rs(B),'busy time','b'),op('+'),chip(rs(Cc),'both at once','r'),op('='),chip(rs(fare),'fare','y big'))+
-      `<div class="fare"><div class="seg y1" style="width:${A/240*100}%">${A}</div>${B?`<div class="seg bl" style="width:${B/240*100}%">${B}</div>`:''}${Cc?`<div class="seg co" style="width:${Cc/240*100}%">${Cc}</div>`:''}</div>`;
+    const n=v=>v?'1':'0',cls=['y','b','r'];
+    const neuron=h=>lbl(`Hidden neuron ${h+1}: weights ${WH[h].join(', ')} · bias ${BH[h]}`)+eqn(
+      chip(WH[h][0]+' × '+km,'distance'),op('+'),chip(WH[h][1]+' × '+n(rush),'rush hour'),op('+'),chip(WH[h][2]+' × '+n(rain),'rain'),op(BH[h]<0?'−':'+'),chip(String(Math.abs(BH[h])),'bias'),
+      op('='),chip(f(Z[h],0),'weighted sum'),op('→'),chip(f(Hh[h],0),Z[h]<0?'ReLU: negative → 0':'ReLU: kept',cls[h]));
+    $('dCalc').innerHTML=neuron(0)+neuron(1)+neuron(2)+
+      lbl('Output neuron: weights 1, 4, −4 · bias 0')+eqn(chip('1 × '+Hh[0],'neuron 1','y'),op('+'),chip('4 × '+Hh[1],'neuron 2','b'),op('−'),chip('4 × '+Hh[2],'neuron 3','r'),op('='),chip(rs(fare),'predicted fare','y big'))+
+      `<p class="small soft" style="margin:10px 0 0">Check against the tariff (Rs 20 + Rs 10 per km, Rs 15 for rush hour, Rs 15 for rain, Rs 40 extra when both): <b>Rs ${tariff}</b>${tariff===fare?' ✓ the network reproduces it exactly.':''}</p>`;
   }
   slider('dKm',v=>v+' km',v=>{km=v;draw()}).u();
   group('rush',v=>{rush=+v;draw()});group('rain',v=>{rain=+v;draw()});
@@ -837,38 +893,38 @@ function ridesChart(svg,m,c,o={}){
 {
   slider('gFare',v=>'Rs '+v,v=>{
     const lg=(v-100)/10;
-    $('gLogit').innerHTML=lbl('Turn the total into one raw score')+eqn(op('('),chip(rs(v),'network’s total','y'),op('−'),chip('Rs 100'),op(')'),op('÷'),chip('10'),op('='),chip(f(lg,1),'the logit','r big'))+
-      `<div class="lmeter"><div class="lzero"></div><div class="ldot" style="left:${(Math.max(-10,Math.min(10,lg))+10)/20*100}%"></div></div><div class="lscale"><span>−10 · leans “no”</span><span>0 · 50/50</span><span>+10 · leans “yes”</span></div>`+
-      `<p class="msg ${lg>0?'good':lg<0?'bad':''}">${lg>0?'Above 0: it leans towards “yes”, the ride costs more than Rs 100.':lg<0?'Below 0: it leans towards “no”, the ride costs Rs 100 or less.':'Exactly 0: it can’t decide, 50/50.'}</p>`;
+    $('gLogit').innerHTML=lbl('Compute the logit')+eqn(op('('),chip(rs(v),'network output','y'),op('−'),chip('Rs 100'),op(')'),op('÷'),chip('10'),op('='),chip(f(lg,1),'logit','r big'))+
+      `<div class="lmeter"><div class="lzero"></div><div class="ldot" style="left:${(Math.max(-10,Math.min(10,lg))+10)/20*100}%"></div></div><div class="lscale"><span>−10 · favours “no”</span><span>0 · neutral</span><span>+10 · favours “yes”</span></div>`+
+      `<p class="msg ${lg>0?'good':lg<0?'bad':''}">${lg>0?'Positive logit: the model favours “yes” (more than Rs 100).':lg<0?'Negative logit: the model favours “no” (Rs 100 or less).':'Zero logit: no preference (50/50).'}</p>`;
   }).u();
 }
 
 /* ---------- learning outcomes ---------- */
 {
   const OUT={
-    normal:'In normal programming, a person writes the rule and the computer only follows it. This works only when someone already knows the rule.',
-    ml:'In traditional machine learning, nobody gives the computer the rule. It finds the rule’s numbers (price per km and fee to get in) from old examples, by guessing, checking and guessing again.',
-    deep:'Deep learning splits a hard job between many small helpers and adds up their answers. That lets it follow mixes, like rush hour and rain together, that one straight rule can’t.',
-    wrong:'The gap between a guess and the real answer is the <b class="term">error</b>. To judge a guess, the computer squares every error and takes the average (<b class="term">mean squared error</b>). That one number is the wrongness score (<b class="term">loss</b>): lower is better, and 0 means a perfect guess.',
-    valley:'The computer feels the <b class="term">slope</b> with rise ÷ run, and steps the way the loss goes down. The step size (<b class="term">learning rate</b>) decides how far it moves: too small is slow, too big jumps over the bottom. Stepping downhill again and again is <b class="term">gradient descent</b>.',
-    byhand:'Learning is the same small step repeated: guess, measure the wrongness, nudge every number a little downhill. One round through all the receipts is an <b class="term">epoch</b>. After enough rounds, it finds Rs 10 per km and Rs 20 to get in.',
-    neuron:'A neuron multiplies each input by a <b class="term">weight</b>, adds them up, and adds a starting value (<b class="term">bias</b>). It is the same rule as in traditional ML, but with more than one input.',
-    bend:'A bend, called an <b class="term">activation function</b> (“below zero becomes zero”), lets a neuron stay flat and then start climbing. With bends, many neurons together can follow curved, real-life rules.',
-    layers:'Neurons side by side make a <b class="term">layer</b>, and layers one after another make a <b class="term">network</b>. When every neuron is joined to everything in the layer before, it’s a <b class="term">dense</b> layer. Layers in a simple line, used in order, make a <b class="term">sequential</b> model. Every line is a number the network must learn, so bigger networks have many more numbers to learn.',
-    logit:'For a yes-or-no question, the network’s raw total at the end is called the <b class="term">logit</b>. Above 0 it leans towards “yes”, below 0 towards “no”.',
-    squeeze:'The <b class="term">sigmoid</b> squeezes any logit into a chance between 0% and 100%. A logit of 0 becomes 50%, and the network says “yes” above 50%. Any yes-or-no question is called <b class="term">binary classification</b>.',
-    choices:'When there are many possible answers, the network gives one logit for each. <b class="term">Softmax</b> turns them into chances that add up to 100%, and the biggest one wins. Picking one of many answers is called <b class="term">multi-class classification</b>.',
-    ending:'Match the ending to the question. A number (<b class="term">regression</b>): one neuron and no activation. Yes or no (<b class="term">binary classification</b>): one neuron with <b class="term">sigmoid</b>. One of many (<b class="term">multi-class classification</b>): one neuron per answer with <b class="term">softmax</b>. The middle layers always use <b class="term">ReLU</b>.',
-    network:'A whole network learns in four steps: work out the answer, check the error, share the blame backwards (<b class="term">backpropagation</b>), and nudge every weight. Repeating this pushes the answer towards the right one.',
-    practice:'Always test on examples the computer has never seen. A small error on learned examples but a big error on new ones means it memorised (<b class="term">overfitting</b>). Real training feeds examples in small groups (<b class="term">batches</b>) over many rounds (<b class="term">epochs</b>).',
-    shapes:'Different data needs a different architecture: sliding windows (<b class="term">CNNs</b>) for pictures, a running memory (<b class="term">RNNs</b>) for things in order, and attention (<b class="term">Transformers</b>) for looking at everything at once.',
-    arch:'An <b class="term">architecture</b> is the design of a network: which layers, how many, and how they are joined. Pick it to match your data: dense layers (<b class="term">MLP</b>) for tables, <b class="term">CNN</b> for pictures, <b class="term">RNN</b> or <b class="term">LSTM</b> for things in order, <b class="term">Transformer</b> for text, <b class="term">U-Net</b> for pixel-by-pixel maps. You can often reuse a famous trained one (<b class="term">transfer learning</b>).',
-    hardware:'Training is billions of simple multiply-and-add sums. <b class="term">GPUs</b> do thousands of them at once, so they train far faster than <b class="term">CPUs</b>. The model also has to fit in the GPU’s memory, and very big models need many GPUs linked together (<b class="term">HPC</b>).',
-    libs:'You don’t code the learning by hand. NumPy and pandas hold the data, scikit-learn does traditional ML, and Keras or PyTorch build and train neural networks.',
-    code:'Every idea in this lab is one line of real code. <b class="term">Sequential</b> lines the layers up one after another. Each <b class="term">Dense</b> line is one layer whose neurons are joined to everything before it. Then compile picks the loss and step size, fit trains, and predict uses it.',
-    notebooks:'The same steps solve real problems: reading digits, estimating forest biomass from satellite data, mapping land cover and water, and measuring your hardware. Deep learning isn’t always the winner, so compare it with simpler methods.'
+    normal:'In rule-based programming, the programmer specifies the rule and the computer applies it. This is only possible when the rule is known in advance.',
+    ml:'In traditional machine learning, the model estimates the parameters of a rule (here, rate per km and base fare) from examples, by iteratively adjusting an initial estimate to reduce the error.',
+    deep:'Deep learning distributes a problem across many simple units (neurons) and combines their outputs. This allows it to capture interactions, such as rush hour combined with rain, that a single linear rule cannot represent.',
+    wrong:'The <b class="term">error</b> is the difference between a prediction and the actual value. The <b class="term">loss</b> combines all errors into one number to be minimised; the <b class="term">mean squared error</b> averages the squared errors. Squaring prevents positive and negative errors from cancelling and penalises large errors. The <b class="term">RMSE</b> returns the result to the original unit for interpretation.',
+    valley:'The <b class="term">gradient</b> (slope of the loss) gives, for each parameter, the direction and size of the update. <b class="term">Gradient descent</b> repeatedly steps against the gradient. The <b class="term">learning rate</b> sets the step size: too small converges slowly, too large diverges. Gradient descent is one <b class="term">optimizer</b>; <b class="term">SGD</b> and <b class="term">Adam</b> are widely used alternatives.',
+    byhand:'Training repeats one cycle: predict, compute the error, compute the gradients, update the parameters. One complete pass through the training data is an <b class="term">epoch</b>. With enough epochs, the model recovers the base fare (Rs 20) and rate (Rs 10 per km) from data alone.',
+    neuron:'A neuron multiplies each input by a <b class="term">weight</b>, sums the results and adds a <b class="term">bias</b>. It generalises the linear rule from traditional ML to several inputs.',
+    bend:'An <b class="term">activation function</b> is applied to a neuron’s weighted sum and determines the form of its output. <b class="term">ReLU</b> sets negative values to zero. Activations introduce non-linearity, which allows networks to model complex relationships.',
+    layers:'Neurons in parallel form a <b class="term">layer</b>; layers in sequence form a <b class="term">network</b>. In a <b class="term">dense</b> layer each neuron connects to every output of the previous layer. A <b class="term">sequential</b> model applies its layers in order. The number of trainable parameters grows quickly with network size.',
+    logit:'For a binary task, the raw output of the final neuron is the <b class="term">logit</b>. Positive values favour “yes”, negative values favour “no”.',
+    squeeze:'The <b class="term">sigmoid</b> function maps any logit to a probability between 0% and 100%; a logit of 0 gives 50%. Two-class problems of this kind are <b class="term">binary classification</b>.',
+    choices:'For several classes, the output layer produces one logit per class. <b class="term">Softmax</b> converts them into probabilities that sum to 100%, and the class with the highest probability is predicted. This is <b class="term">multi-class classification</b>.',
+    ending:'The output layer depends on the task. <b class="term">Regression</b>: one neuron, linear output. <b class="term">Binary classification</b>: one neuron with <b class="term">sigmoid</b>. <b class="term">Multi-class classification</b>: one neuron per class with <b class="term">softmax</b>. Hidden layers use <b class="term">ReLU</b>.',
+    network:'Each training step has four stages. The <b class="term">forward pass</b> propagates inputs to a prediction. The error is computed against the target. <b class="term">Backpropagation</b> propagates the error backwards to obtain the gradient of every parameter. Each parameter is then updated against its gradient.',
+    practice:'Models must be evaluated on data not used in training. Low training error with high test error indicates <b class="term">overfitting</b>. A <b class="term">dropout</b> layer reduces overfitting by switching off random neurons during training. Training proceeds in mini-<b class="term">batches</b>, and one <b class="term">epoch</b> is a full pass through the training data.',
+    shapes:'A <b class="term">CNN</b> applies learned filters across an image to detect features, then <b class="term">pooling</b> (usually max pooling) shrinks each feature map while keeping its strongest responses. An <b class="term">RNN</b> processes a sequence step by step, carrying a hidden state. A <b class="term">Transformer</b> uses attention to relate all positions of the input in parallel.',
+    arch:'An <b class="term">architecture</b> defines the types, number and connections of a network’s layers, and should match the structure of the data: <b class="term">MLP</b> for tabular data, <b class="term">CNN</b> for images, <b class="term">RNN</b>/<b class="term">LSTM</b> for sequences, <b class="term">Transformer</b> for text, <b class="term">U-Net</b> for segmentation. Pre-trained models can be adapted through <b class="term">transfer learning</b>.',
+    hardware:'Training consists of billions of multiply-add operations. <b class="term">GPUs</b> execute them in parallel and are far faster than <b class="term">CPUs</b> for this workload. Models must also fit in GPU memory; the largest models are trained across many GPUs using <b class="term">HPC</b> clusters.',
+    libs:'NumPy and pandas handle data, Matplotlib handles visualisation, scikit-learn provides traditional ML, and Keras or PyTorch are used to build and train neural networks.',
+    code:'Each concept in the lab maps to a line of code. <b class="term">Sequential</b> stacks layers in order; each <b class="term">Dense</b> layer is fully connected. compile sets the loss and optimizer, fit trains the model, and predict applies it to new data. Other layer types (Conv2D, pooling, Flatten, Dropout, BatchNormalization, Embedding, LSTM, MultiHeadAttention) are combined in the same way.',
+    notebooks:'The same workflow applies across tasks: choose the architecture and output layer for the data, train, and evaluate on held-out data. Deep learning does not always outperform simpler methods, so a baseline comparison is good practice.'
   };
-  for(const [id,t] of Object.entries(OUT))$(id).insertAdjacentHTML('beforeend',`<div class="learned"><span class="ck" aria-hidden="true">✓</span><div><p class="lt">What you learned</p><p>${t}</p></div></div>`);
+  for(const [id,t] of Object.entries(OUT))$(id).insertAdjacentHTML('beforeend',`<div class="learned"><span class="ck" aria-hidden="true">✓</span><div><p class="lt">Key takeaways</p><p>${t}</p></div></div>`);
 }
 
 /* ---------- 5 wrong ---------- */
@@ -878,7 +934,8 @@ function ridesChart(svg,m,c,o={}){
     ridesChart($('wSvg'),m,c,{squares:true});
     const G=RIDES.map(([x,y])=>{const p=m*x+c;return[x,y,p,p-y,(p-y)**2]}),tot=G.reduce((a,r)=>a+r[4],0);
     $('wRows').innerHTML=G.map(([x,y,p,g,sq])=>`<div class="brow"><span>${x} km: ${f(p,0)} − ${y} = ${(g>0?'+':'')+f(g,0)}</span><div class="track"><div class="bar" style="width:${Math.min(100,sq/900*100)}%"></div></div><b>${f(sq,0)}</b></div>`).join('');
-    $('wAvg').innerHTML=eqn(op('('),...G.map((r,i)=>(i?op('+'):'')+chip(f(r[4],0),'','r')),op(')'),op('÷'),chip('5','rides'),op('='),chip(f(tot/5,1),'wrongness score','r big'));
+    $('wAvg').innerHTML=eqn(op('('),...G.map((r,i)=>(i?op('+'):'')+chip(f(r[4],0),'','r')),op(')'),op('÷'),chip('5','rides'),op('='),chip(f(tot/5,1),'loss (MSE)','r big'))+
+      lbl('Square root: RMSE, in rupees')+eqn(op('√'),chip(f(tot/5,1),'MSE','r'),op('='),chip(rs(Math.sqrt(tot/5),1),'RMSE: typical error','b big'));
   }
   const sm=slider('wm',v=>rs(v,1),v=>{m=v;draw()}),sc=slider('wc',v=>rs(v),v=>{c=v;draw()});sm.u();sc.u();
   const GS2=[[3,5],[6,10],[8,14],[9.5,18],[10,20]];
@@ -896,7 +953,7 @@ function ridesChart(svg,m,c,o={}){
   const g=(v,d)=>f(v,d?1:0);
   function draw(){
     const m=path[path.length-1],bad=blown(m),Fe=bad?null:feel(m);
-    const F=frame($('vSvg'),{x:[0,20],y:[0,1200],ratio:.62,xt:[0,5,10,15,20],yt:[0,300,600,900,1200],xtf:v=>v===10?'Rs 10 (best)':'Rs '+v,xl:'Price per km the computer tries',yl:'Loss'});
+    const F=frame($('vSvg'),{x:[0,20],y:[0,1200],ratio:.62,xt:[0,5,10,15,20],yt:[0,300,600,900,1200],xtf:v=>v===10?'Rs 10 (best)':'Rs '+v,xl:'Rate per km',yl:'Loss'});
     let s=F.s+poly(range(0,20,120).map(t=>[F.X(t),F.Y(L(t))]),'cb');
     const vis=path.filter(w=>!blown(w));
     if(vis.length>1)s+=poly(vis.map(w=>[F.X(w),F.Y(L(w))]),'cr');
@@ -914,16 +971,16 @@ function ridesChart(svg,m,c,o={}){
     $('vM').textContent=bad?'?':rs(m,Number.isInteger(m)?0:2);$('vL').textContent=bad?'huge':f(L(m),Number.isInteger(m)?0:1);$('vN').textContent=path.length-1;
     if(bad){$('vCalc').innerHTML='';}else{
       const{d,a0,b0,La,Lb,rise,sl}=Fe,flat=Math.abs(sl)<.05,nm=m-step*sl;
-      $('vCalc').innerHTML=lbl('1 · Feel the slope = rise ÷ run (try Rs 1 lower and Rs 1 higher)')+
+      $('vCalc').innerHTML=lbl('1 · Slope = rise ÷ run (evaluated at ±Rs 1)')+
         eqn(op('('),chip(g(Lb,d),'loss at '+rs(b0,d)),op('−'),chip(g(La,d),'loss at '+rs(a0,d)),op(')'),op('÷'),chip('2','run','b'),op('='),chip(f(sl,d?(Number.isInteger(Math.round(sl*100)/10)?1:2):0),'slope',flat?'g':'r'))+
-        lbl('2 · Which way is downhill?')+
-        `<p class="small">${flat?'<b>Flat.</b> This is the bottom, so there is nowhere lower to go.':sl<0?'<b>Negative slope:</b> the loss falls to the right. So <b>raise</b> the price.':'<b>Positive slope:</b> the loss falls to the left. So <b>lower</b> the price.'}</p>`+
-        lbl('3 · Take the step')+
-        eqn(chip(rs(m,d),'price now','b'),op('−'),chip(f(step,3),'step size'),op('×'),chip(f(sl,d?(Number.isInteger(Math.round(sl*100)/10)?1:2):0),'slope','r'),op('='),chip(rs(nm,2),'new price','b'))+
-        `<p class="small soft">Steep slope, big move. Gentle slope, small move. So the steps shrink by themselves near the bottom.</p>`;
+        lbl('2 · Direction of descent')+
+        `<p class="small">${flat?'<b>Zero slope:</b> the minimum has been reached.':sl<0?'<b>Negative slope:</b> the loss decreases to the right, so <b>increase</b> the rate.':'<b>Positive slope:</b> the loss decreases to the left, so <b>decrease</b> the rate.'}</p>`+
+        lbl('3 · Update')+
+        eqn(chip(rs(m,d),'current','b'),op('−'),chip(f(step,3),'learning rate'),op('×'),chip(f(sl,d?(Number.isInteger(Math.round(sl*100)/10)?1:2):0),'slope','r'),op('='),chip(rs(nm,2),'updated','b'))+
+        `<p class="small soft">The step is proportional to the slope, so updates become smaller as the minimum is approached.</p>`;
     }
     const n=path.length-1,up=n>0&&(bad||L(m)>L(path[0])+1e-9);
-    $('vMsg').textContent=up?'Too big! It jumps right over the bottom and lands higher each time. It will never get there.':L(m)<.01?`You reached the bottom: about Rs 10 per km, in ${n} steps.`:n===0?'Press “Take one step”.':step<.01?'Small steps: safe, but very slow. It needs about 46 steps.':'Going downhill. Good steps get there in about 5.';
+    $('vMsg').textContent=up?'Learning rate too large: each step overshoots the minimum and the loss increases. Training diverges.':L(m)<.01?`Converged at about Rs 10 per km in ${n} steps.`:n===0?'Press “1 step” to begin.':step<.01?'Learning rate too small: stable but slow, about 46 steps to converge.':'Loss decreasing. A suitable learning rate converges in about 5 steps.';
     $('vMsg').className='msg'+(up?' bad':L(m)<.01?' good':'');
     $('vOne').disabled=$('vTen').disabled=bad;
   }
@@ -941,25 +998,25 @@ function ridesChart(svg,m,c,o={}){
   hist=[mse()];
   function steps(){
     const s=snap||{m,c},g=s.m*3+s.c,e=g-50,dm=2*e*3,dc=2*e,nm=s.m-.01*dm,nc=s.c-.01*dc;
-    const T=['Guess','Measure the error','Which way, and how much?','Nudge'];
-    const B=[eqn(chip(rs(s.m,2),'per km','b'),op('×'),chip('3 km'),op('+'),chip(rs(s.c,2),'to get in','b'),op('='),chip(rs(g,2),'guess','b')),
-      eqn(chip(rs(g,2),'guess','b'),op('−'),chip('Rs 50','real','y'),op('='),chip(f(e,2),e<0?'too low':'too high','r'))+`<span class="small soft">Wrongness: ${f(e,2)} × ${f(e,2)} = ${f(e*e,1)}</span>`,
-      `<span class="small soft">${e<0?'Too low, so both numbers must go up.':'Too high, so both numbers must go down.'} Each one’s slope says how much:</span>`+eqn(chip('2 × '+f(e,1)+' × 3',''),op('='),chip(f(dm,1),'slope for price per km','r'))+eqn(chip('2 × '+f(e,1),''),op('='),chip(f(dc,1),'slope for fee to get in','r')),
-      `<span class="small soft">Step size 0.01: new = old − 0.01 × slope</span>`+eqn(chip(rs(nm,2),'per km','b'),chip(rs(nc,2),'to get in','b'))+eqn(chip(rs(nm*3+nc,2),'new guess for 3 km','b'),op('→'),chip('closer to Rs 50','','g'))];
+    const T=['Predict','Compute the error','Compute the gradients','Update the parameters'];
+    const B=[eqn(chip(rs(s.m,2),'rate per km','b'),op('×'),chip('3 km'),op('+'),chip(rs(s.c,2),'base fare','b'),op('='),chip(rs(g,2),'prediction','b')),
+      eqn(chip(rs(g,2),'prediction','b'),op('−'),chip('Rs 50','actual','y'),op('='),chip(f(e,2),e<0?'under-prediction':'over-prediction','r'))+`<span class="small soft">Squared error: ${f(e,2)} × ${f(e,2)} = ${f(e*e,1)}</span>`,
+      `<span class="small soft">${e<0?'The prediction is too low, so both parameters must increase.':'The prediction is too high, so both parameters must decrease.'} The gradient of each parameter gives the size of the change:</span>`+eqn(chip('2 × '+f(e,1)+' × 3',''),op('='),chip(f(dm,1),'gradient: rate per km','r'))+eqn(chip('2 × '+f(e,1),''),op('='),chip(f(dc,1),'gradient: base fare','r')),
+      `<span class="small soft">Learning rate 0.01: new = old − 0.01 × gradient</span>`+eqn(chip(rs(nm,2),'rate per km','b'),chip(rs(nc,2),'base fare','b'))+eqn(chip(rs(nm*3+nc,2),'new prediction for 3 km','b'),op('→'),chip('closer to Rs 50','','g'))];
     $('hSteps').innerHTML=T.map((t,i)=>`<li class="${i<k?'':'off'}"><b>${t}</b>${i<k?B[i]:''}</li>`).join('');
-    $('hNext').textContent=k>=4?'Do another nudge':'Show the next step';
+    $('hNext').textContent=k>=4?'Next update':'Next step';
   }
   function draw(){
     steps();
     ridesChart($('hSvg'),m,c);
     const L=mse();
     $('hC').textContent=rs(c,2);$('hM').textContent=rs(m,2);$('hL').textContent=f(L,L<1?3:1);$('hN').textContent=n;
-    const G=frame($('hHist'),{x:[0,Math.max(10,hist.length-1)],y:[0,300],ratio:.28,yt:[0,100,200,300],xt:[0,Math.max(10,hist.length-1)],xl:'rounds',yl:'wrongness'});
+    const G=frame($('hHist'),{x:[0,Math.max(10,hist.length-1)],y:[0,300],ratio:.28,yt:[0,100,200,300],xt:[0,Math.max(10,hist.length-1)],xl:'epochs',yl:'loss'});
     $('hHist').innerHTML=G.s+poly(hist.map((v,i)=>[G.X(i),G.Y(Math.min(300,v))]),'cr');
-    $('hMsg').textContent=L<1e-4?'Found it: Rs 20 to get in, Rs 10 per km. Nobody told it these numbers.':n?'Wrongness is falling. The last bit is slow, so keep going.':'';
+    $('hMsg').textContent=L<1e-4?'Converged: base fare Rs 20, rate Rs 10 per km, learned entirely from the data.':n?'The loss is decreasing. Convergence slows near the minimum.':'';
     $('hMsg').className='msg'+(L<1e-4?' good':'');
   }
-  const stop=()=>{clearInterval(timer);timer=null;$('hRun').textContent='Keep nudging'};
+  const stop=()=>{clearInterval(timer);timer=null;$('hRun').textContent='Train'};
   const nudge=()=>{let gm=0,gc=0;RIDES.forEach(([x,y])=>{const e=m*x+c-y;gm+=2*e*x/5;gc+=2*e/5});m-=.03*gm;c-=.03*gc;n++;hist.push(mse())};
   $('hNext').onclick=()=>{stop();if(k>=4){k=0;snap=null}if(k===0)snap={m,c};k++;if(k===4){const e=snap.m*3+snap.c-50;m=snap.m-.01*2*e*3;c=snap.c-.01*2*e;n++;hist.push(mse())}draw()};
   $('hOne').onclick=()=>{stop();k=0;snap=null;nudge();draw()};
@@ -979,11 +1036,11 @@ function ridesChart(svg,m,c,o={}){
     s+=`<circle cx="60" cy="65" r="36" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="60" y="70" text-anchor="middle" class="lb">${S.km} km</text><text x="60" y="122" text-anchor="middle" class="al">distance</text>`;
     s+=`<circle cx="60" cy="190" r="36" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="60" y="195" text-anchor="middle" class="lb">${S.min} min</text><text x="60" y="244" text-anchor="middle" class="al">waiting</text>`;
     s+=`<text x="180" y="76" text-anchor="middle" class="lb" style="fill:var(--blue)">× Rs ${S.pk}</text><text x="180" y="192" text-anchor="middle" class="lb" style="fill:var(--coral)">× Rs ${S.pm}</text>`;
-    s+=`<text x="312" y="18" class="lb" style="fill:var(--amber)">+ Rs ${S.b} to get in</text>`;
-    s+=`<circle cx="300" cy="125" r="42" fill="var(--card2)" stroke="var(--ink)" stroke-width="2"/><text x="300" y="130" text-anchor="middle" class="lb">add up</text>`;
+    s+=`<text x="312" y="18" class="lb" style="fill:var(--amber)">+ Rs ${S.b} bias</text>`;
+    s+=`<circle cx="300" cy="125" r="42" fill="var(--card2)" stroke="var(--ink)" stroke-width="2"/><text x="300" y="130" text-anchor="middle" class="lb">sum</text>`;
     s+=`<circle cx="500" cy="125" r="50" fill="var(--yt)" stroke="var(--yellow)" stroke-width="3"/><text x="500" y="131" text-anchor="middle" class="lb" style="fill:var(--amber);font-size:18px">Rs ${f(fare,0)}</text><text x="500" y="196" text-anchor="middle" class="al">fare</text>`;
     $('uSvg').innerHTML=s;
-    $('uEq').innerHTML=eqn(chip(rs(S.pk),'per km','b'),op('×'),chip(S.km+' km'),op('+'),chip(rs(S.pm,S.pm%1?1:0),'per minute','r'),op('×'),chip(S.min+' min'),op('+'),chip(rs(S.b),'to get in','y'),op('='),chip(rs(fare),'fare','y big'));
+    $('uEq').innerHTML=eqn(chip(rs(S.pk),'weight: per km','b'),op('×'),chip(S.km+' km'),op('+'),chip(rs(S.pm,S.pm%1?1:0),'weight: per minute','r'),op('×'),chip(S.min+' min'),op('+'),chip(rs(S.b),'bias','y'),op('='),chip(rs(fare),'fare','y big'));
     const max=Math.max(fare,1);
     $('uBar').innerHTML=(S.b?`<div class="seg y1" style="width:${S.b/max*100}%">${S.b}</div>`:'')+(a?`<div class="seg bl" style="width:${a/max*100}%">${a}</div>`:'')+(w?`<div class="seg co" style="width:${w/max*100}%">${f(w,0)}</div>`:'');
   }
@@ -1001,15 +1058,15 @@ function ridesChart(svg,m,c,o={}){
     let s=F.s;
     s+=`<line x1="${F.X(0)}" y1="${F.Y(-10)}" x2="${F.X(20)}" y2="${F.Y(30)}" class="cr" stroke-dasharray="7 6"/>`;
     s+=poly([[F.X(0),F.Y(0)],[F.X(5),F.Y(0)],[F.X(20),F.Y(30)]],'cb');
-    s+=`<text x="${F.X(5.6)}" y="${F.Y(-8)}" class="al" style="fill:var(--coral)">no bend: below zero, the taxi would pay you</text>`;
-    s+=`<text x="${F.X(4.7)}" y="${F.Y(0)-10}" text-anchor="end" class="al">the bend →</text>`;
+    s+=`<text x="${F.X(5.6)}" y="${F.Y(-8)}" class="al" style="fill:var(--coral)">linear: negative charge</text>`;
+    s+=`<text x="${F.X(4.7)}" y="${F.Y(0)-10}" text-anchor="end" class="al">ReLU →</text>`;
     if(d<0)s+=`<circle cx="${F.X(t)}" cy="${F.Y(2*d)}" r="6" fill="none" stroke="var(--coral)" stroke-width="2"/>`;
     s+=`<circle cx="${F.X(t)}" cy="${F.Y(ch)}" r="9" fill="var(--yellow)"/>`;
     $('bSvg').innerHTML=s;
-    $('bEq').innerHTML=lbl('1 · Take away the free minutes')+eqn(chip(t+' min','waiting'),op('−'),chip('5','free'),op('='),chip(f(d,0),'',d<0?'r':''))+
-      lbl('2 · The bend')+eqn(chip(f(d,0)),op('→'),chip(f(kept,0),d<0?'below 0, so use 0':'0 or more, keep it','b'))+
-      lbl('3 · Charge')+eqn(chip(f(kept,0),'paid minutes','b'),op('×'),chip('Rs 2','per minute'),op('='),chip(rs(ch),'waiting charge','y big'));
-    $('bMsg').textContent=d<0?`Without the bend the charge would be ${rs(2*d)}. The bend makes it Rs 0.`:d===0?'Exactly at the bend.':'Past the free minutes, so you pay.';
+    $('bEq').innerHTML=lbl('1 · Subtract the free minutes')+eqn(chip(t+' min','waiting'),op('−'),chip('5','free'),op('='),chip(f(d,0),'',d<0?'r':''))+
+      lbl('2 · ReLU: max(0, x)')+eqn(chip(f(d,0)),op('→'),chip(f(kept,0),d<0?'negative → 0':'non-negative, unchanged','b'))+
+      lbl('3 · Charge')+eqn(chip(f(kept,0),'chargeable minutes','b'),op('×'),chip('Rs 2','per minute'),op('='),chip(rs(ch),'waiting charge','y big'));
+    $('bMsg').textContent=d<0?`Without ReLU the charge would be ${rs(2*d)}. ReLU sets it to Rs 0.`:d===0?'At the threshold.':'Beyond the free period, so the charge applies.';
   }
   slider('bMin',v=>v+' min',v=>{t=v;draw()}).u();
   draws.bend=draw;
@@ -1034,8 +1091,8 @@ function ridesChart(svg,m,c,o={}){
     $('lySvg').innerHTML=s;
     let tot=0,rows='';
     for(let i=0;i<cols.length-1;i++){const a=cols[i],c=cols[i+1],k=a*c+c;tot+=k;
-      rows+=eqn(chip(a,i===0?'inputs':'neurons'),op('×'),chip(c,i===cols.length-2?'output':'neurons'),op('+'),chip(c,'biases'),op('='),chip(k,'numbers','b'));}
-    $('lyCalc').innerHTML=rows+eqn(chip(tot,'numbers to learn in total','b big'));
+      rows+=eqn(chip(a,i===0?'inputs':'neurons'),op('×'),chip(c,i===cols.length-2?'output':'neurons'),op('+'),chip(c,'biases'),op('='),chip(k,'parameters','b'));}
+    $('lyCalc').innerHTML=rows+eqn(chip(tot,'total trainable parameters','b big'));
   }
   slider('lyL',v=>v,v=>{L=v;draw()}).u();slider('lyN',v=>v,v=>{N=v;draw()}).u();
   draws.layers=draw;
@@ -1047,11 +1104,11 @@ function ridesChart(svg,m,c,o={}){
   $('sqTab').innerHTML=[-4,-1.5,0,1.5,4].map(l=>`<tr><td>${f(l,1)}</td><td><b style="color:var(--blue)">${f(sig(l)*100,1)}%</b></td></tr>`).join('');
   function draw(){
     const lg=(fare-100)/10,ex=Math.exp(-lg),p=1/(1+ex),pc=p*100;
-    $('sqCalc').innerHTML=lbl('1 · The logit (page 10)')+eqn(op('('),chip(rs(fare),'network’s total','y'),op('−'),chip('Rs 100'),op(')'),op('÷'),chip('10'),op('='),chip(f(lg,1),'logit','r'))+
-      lbl('2 · Squeeze it')+eqn(chip(`e<sup>${f(-lg,1)}</sup>`,'e to the power of minus the logit'),op('='),chip(f(ex,ex<.1?4:2)))+
-      eqn(chip('1'),op('÷'),op('('),chip('1'),op('+'),chip(f(ex,ex<.1?4:2)),op(')'),op('='),chip(f(pc,pc>99.9||pc<.1?2:1)+'%','chance of “yes”','b big'))+
-      lbl('3 · Answer')+eqn(chip(pc>50?'yes':pc<50?'no':'50/50',pc>50?'over 50%':pc<50?'under 50%':'exactly 50%',pc>50?'g':'r'));
-    const F=frame($('sqSvg'),{x:[-10,10],y:[0,1],ratio:.55,xt:[-10,-5,0,5,10],yt:[0,.25,.5,.75,1],ytf:v=>f(v*100,0)+'%',xl:'logit',yl:'chance of “yes”'});
+    $('sqCalc').innerHTML=lbl('1 · Logit (page 10)')+eqn(op('('),chip(rs(fare),'network output','y'),op('−'),chip('Rs 100'),op(')'),op('÷'),chip('10'),op('='),chip(f(lg,1),'logit','r'))+
+      lbl('2 · Apply the sigmoid')+eqn(chip(`e<sup>${f(-lg,1)}</sup>`,'e^(−logit)'),op('='),chip(f(ex,ex<.1?4:2)))+
+      eqn(chip('1'),op('÷'),op('('),chip('1'),op('+'),chip(f(ex,ex<.1?4:2)),op(')'),op('='),chip(f(pc,pc>99.9||pc<.1?2:1)+'%','P(yes)','b big'))+
+      lbl('3 · Classification (threshold 50%)')+eqn(chip(pc>50?'yes':pc<50?'no':'50/50',pc>50?'above 50%':pc<50?'below 50%':'exactly 50%',pc>50?'g':'r'));
+    const F=frame($('sqSvg'),{x:[-10,10],y:[0,1],ratio:.55,xt:[-10,-5,0,5,10],yt:[0,.25,.5,.75,1],ytf:v=>f(v*100,0)+'%',xl:'logit',yl:'P(yes)'});
     $('sqSvg').innerHTML=F.s+`<line x1="${F.m.l}" x2="${F.W-F.m.r}" y1="${F.Y(.5)}" y2="${F.Y(.5)}" class="zl"/><line x1="${F.X(0)}" x2="${F.X(0)}" y1="${F.m.t}" y2="${F.H-F.m.b}" class="zl"/>`+poly(range(-10,10,160).map(t=>[F.X(t),F.Y(sig(t))]),'cb')+
       `<line x1="${F.X(lg)}" x2="${F.X(lg)}" y1="${F.Y(0)}" y2="${F.Y(p)}" stroke="var(--coral)" stroke-dasharray="4 4"/><circle cx="${F.X(lg)}" cy="${F.Y(p)}" r="9" fill="var(--yellow)" stroke="var(--amber)" stroke-width="2"/>`;
   }
@@ -1064,12 +1121,12 @@ function ridesChart(svg,m,c,o={}){
   const NM=['Bike','Car','Van'],Z=[2,1,0];
   function draw(){
     const E=Z.map(Math.exp),T=E.reduce((a,b)=>a+b,0),P=E.map(e=>e/T),best=P.indexOf(Math.max(...P));
-    $('chCalc').innerHTML=lbl('1 · Make every logit positive: e to the power of the logit')+
+    $('chCalc').innerHTML=lbl('1 · Exponentiate each logit')+
       Z.map((z,i)=>eqn(chip(NM[i]),op(':'),chip(`e<sup>${f(z,1)}</sup>`),op('='),chip(f(E[i],2),'','b'))).join('')+
-      lbl('2 · Add them up')+eqn(...E.map((e,i)=>(i?op('+'):'')+chip(f(e,2),'','b')),op('='),chip(f(T,2),'total'))+
-      lbl('3 · Divide each by the total')+
+      lbl('2 · Sum')+eqn(...E.map((e,i)=>(i?op('+'):'')+chip(f(e,2),'','b')),op('='),chip(f(T,2),'total'))+
+      lbl('3 · Normalise: divide each by the sum')+
       Z.map((z,i)=>`<div class="brow"><span>${NM[i]}: ${f(E[i],2)} ÷ ${f(T,2)}</span><div class="track"><div class="bar ${i===best?'bl':''}" style="width:${P[i]*100}%;${i===best?'':'background:var(--soft);opacity:.5'}"></div></div><b>${f(P[i]*100,1)}%</b></div>`).join('')+
-      eqn(chip(f(P.reduce((a,b)=>a+b,0)*100,0)+'%','all three added up'),op('→'),chip(NM[best],'it picks','g big'));
+      eqn(chip(f(P.reduce((a,b)=>a+b,0)*100,0)+'%','sum of probabilities'),op('→'),chip(NM[best],'predicted class','g big'));
   }
   [0,1,2].forEach(i=>slider('ch'+i,v=>f(v,1),v=>{Z[i]=v;draw()}).u());
   draws.choices=draw;
@@ -1089,7 +1146,7 @@ function ridesChart(svg,m,c,o={}){
     else s+=`<text x="146" y="65" class="tk" style="fill:var(--ink);font-weight:600">→ ${ans}</text>`;
     $(id).innerHTML=s;
   };
-  draw('enS0',1,'','the fare');draw('enS1',1,'sigmoid');draw('enS2',3,'softmax');
+  draw('enS0',1,'','fare');draw('enS1',1,'sigmoid');draw('enS2',3,'softmax');
 }
 
 /* ---------- 11 network ---------- */
@@ -1102,23 +1159,23 @@ function ridesChart(svg,m,c,o={}){
   const pc=v=>f(v*100,1)+'%',g2=v=>f(v,2),g3=v=>f(v,3);
   function calc(){
     const c=N.c;
-    if(ph===0)return '<p class="soft">Press “1 · Work out the answer” to send the two inputs through the network.</p>';
+    if(ph===0)return '<p class="soft">Press “1 · Forward pass” to send the two inputs through the network, left to right.</p>';
     if(ph===4){const o=N.old,row=(name,a,g,b)=>`<tr><td>${name}</td><td>${g3(a)}</td><td>${g3(g)}</td><td><b style="color:var(--blue)">${g3(b)}</b></td></tr>`;
-      return lbl('4 · Nudge: new = old − 0.2 × blame')+`<div class="scroll"><table><thead><tr><th>Number</th><th>Old</th><th>Blame</th><th>New</th></tr></thead><tbody>`+
-        row('pickup → helper 1',o.W[0][0],G.dW[0][0],N.W[0][0])+row('offer → helper 1',o.W[0][1],G.dW[0][1],N.W[0][1])+row('helper 1 start',o.b1[0],G.db1[0],N.b1[0])+
-        row('pickup → helper 2',o.W[1][0],G.dW[1][0],N.W[1][0])+row('offer → helper 2',o.W[1][1],G.dW[1][1],N.W[1][1])+row('helper 2 start',o.b1[1],G.db1[1],N.b1[1])+
-        row('helper 1 → output',o.V[0],G.dV[0],N.V[0])+row('helper 2 → output',o.V[1],G.dV[1],N.V[1])+row('output start',o.b2,G.db2,N.b2)+
-        `</tbody></table></div><p class="small soft" style="margin-top:10px">Press “1 · Work out the answer” again to see the new chance.</p>`}
-    let t=lbl('1 · Helper 1')+eqn(chip(g2(N.W[0][0]),'','b'),op('×'),chip('1','km'),op('+'),chip(g2(N.W[0][1]),'','b'),op('×'),chip('2','offer'),op('+'),chip(g2(N.b1[0]),'start','b'),op('='),chip(g2(c.z[0])),op('→'),chip(g2(c.h[0]),'after bend'))+
-      lbl('Helper 2')+eqn(chip(g2(N.W[1][0]),'','b'),op('×'),chip('1','km'),op('+'),chip(g2(N.W[1][1]),'','b'),op('×'),chip('2','offer'),op('+'),chip(g2(N.b1[1]),'start','b'),op('='),chip(g2(c.z[1])),op('→'),chip(g2(c.h[1]),'after bend'))+
-      lbl('Output')+eqn(chip(g2(N.V[0]),'','b'),op('×'),chip(g2(c.h[0]),'helper 1'),op('+'),chip(g2(N.V[1]),'','b'),op('×'),chip(g2(c.h[1]),'helper 2'),op('+'),chip(g2(N.b2),'start','b'),op('='),chip(g3(c.q),'logit','r'),op('→'),chip(pc(c.p),'chance of yes','y big'));
-    if(ph>=2)t+=lbl('2 · Check the error')+eqn(chip(pc(c.p),'it said','y'),op('−'),chip('100%','right answer','g'),op('='),chip(f(G?G.d2*100:(c.p-1)*100,1)+'%','error','r'))+`<p class="small soft">${c.p<.5?'It said no, but the driver accepted.':'It said yes, but it should be more sure.'} All 9 numbers should change to push the chance up.</p>`;
-    if(ph>=3)t+=lbl('3 · Share the blame, starting at the end')+
-      eqn(chip(g3(G.d2),'error','r'),op('×'),chip(g2(c.h[0]),'helper 1'),op('='),chip(g3(G.dV[0]),'blame on its arrow','r'))+
-      eqn(chip(g3(G.d2),'error','r'),op('×'),chip(g2(c.h[1]),'helper 2'),op('='),chip(g3(G.dV[1]),'blame on its arrow','r'))+
-      `<p class="small soft">Each helper gets the error × its arrow to the output${c.z.some(v=>v<=0)?' (a helper stuck at 0 by its bend gets no blame)':''}:</p>`+
-      eqn(chip(g3(G.dh[0]),'helper 1 blame','r'),chip(g3(G.dh[1]),'helper 2 blame','r'))+
-      `<p class="small soft">Then each first arrow gets its helper’s blame × its input (km = 1, offer = 2).</p>`;
+      return lbl('4 · Update: new = old − 0.2 × gradient')+`<div class="scroll"><table><thead><tr><th>Parameter</th><th>Old</th><th>Gradient</th><th>New</th></tr></thead><tbody>`+
+        row('distance → hidden 1',o.W[0][0],G.dW[0][0],N.W[0][0])+row('offer → hidden 1',o.W[0][1],G.dW[0][1],N.W[0][1])+row('hidden 1 bias',o.b1[0],G.db1[0],N.b1[0])+
+        row('distance → hidden 2',o.W[1][0],G.dW[1][0],N.W[1][0])+row('offer → hidden 2',o.W[1][1],G.dW[1][1],N.W[1][1])+row('hidden 2 bias',o.b1[1],G.db1[1],N.b1[1])+
+        row('hidden 1 → output',o.V[0],G.dV[0],N.V[0])+row('hidden 2 → output',o.V[1],G.dV[1],N.V[1])+row('output bias',o.b2,G.db2,N.b2)+
+        `</tbody></table></div><p class="small soft" style="margin-top:10px">Run “1 · Forward pass” again to see the updated probability.</p>`}
+    let t=lbl('1 · Forward pass (left to right): hidden neuron 1')+eqn(chip(g2(N.W[0][0]),'','b'),op('×'),chip('1','distance'),op('+'),chip(g2(N.W[0][1]),'','b'),op('×'),chip('2','offer'),op('+'),chip(g2(N.b1[0]),'bias','b'),op('='),chip(g2(c.z[0])),op('→'),chip(g2(c.h[0]),'after ReLU'))+
+      lbl('Hidden neuron 2')+eqn(chip(g2(N.W[1][0]),'','b'),op('×'),chip('1','distance'),op('+'),chip(g2(N.W[1][1]),'','b'),op('×'),chip('2','offer'),op('+'),chip(g2(N.b1[1]),'bias','b'),op('='),chip(g2(c.z[1])),op('→'),chip(g2(c.h[1]),'after ReLU'))+
+      lbl('Output')+eqn(chip(g2(N.V[0]),'','b'),op('×'),chip(g2(c.h[0]),'hidden 1'),op('+'),chip(g2(N.V[1]),'','b'),op('×'),chip(g2(c.h[1]),'hidden 2'),op('+'),chip(g2(N.b2),'bias','b'),op('='),chip(g3(c.q),'logit','r'),op('→'),chip(pc(c.p),'P(accept)','y big'));
+    if(ph>=2)t+=lbl('2 · Compute the error')+eqn(chip(pc(c.p),'predicted','y'),op('−'),chip('100%','target','g'),op('='),chip(f(G?G.d2*100:(c.p-1)*100,1)+'%','error','r'))+`<p class="small soft">${c.p<.5?'The model predicted “no”, but the driver accepted.':'The model predicted “yes”, but with low confidence.'} All 9 parameters should change to increase the predicted probability.</p>`;
+    if(ph>=3)t+=lbl('3 · Backpropagation (right to left): gradients, starting from the output')+
+      eqn(chip(g3(G.d2),'error','r'),op('×'),chip(g2(c.h[0]),'hidden 1'),op('='),chip(g3(G.dV[0]),'gradient of that weight','r'))+
+      eqn(chip(g3(G.d2),'error','r'),op('×'),chip(g2(c.h[1]),'hidden 2'),op('='),chip(g3(G.dV[1]),'gradient of that weight','r'))+
+      `<p class="small soft">Each hidden neuron receives the error × its outgoing weight${c.z.some(v=>v<=0)?' (a neuron whose ReLU output is 0 receives no gradient)':''}:</p>`+
+      eqn(chip(g3(G.dh[0]),'hidden 1 gradient','r'),chip(g3(G.dh[1]),'hidden 2 gradient','r'))+
+      `<p class="small soft">Each first-layer weight then receives its neuron’s gradient × its input (distance = 1, offer = 2).</p>`;
     return t;
   }
   function draw(){
@@ -1129,18 +1186,22 @@ function ridesChart(svg,m,c,o={}){
     H.forEach((hp,j)=>I.forEach((ip,i)=>E.push([ip,hp,N.W[j][i],showG?G.dW[j][i]:null])));
     H.forEach((hp,j)=>E.push([hp,O,N.V[j],showG?G.dV[j]:null]));
     let s=E.map(([a,b,w])=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col(w)}" stroke-width="${th(w)}" opacity=".8"/>`).join('');
+    const dir=ph===1?'f':ph===3?'b':'';
+    if(dir)s+=E.map(([a,b])=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="flow ${dir}"/>`).join('');
     const lab=[[170,62],[150,206],[140,118],[170,268],[392,104],[392,232]];
-    s+=E.map(([a,b,w,g],k)=>`<text x="${lab[k][0]}" y="${lab[k][1]}" text-anchor="middle" class="lb" style="paint-order:stroke;stroke:var(--card);stroke-width:5px">${g2(w)}${g!==null?`<tspan x="${lab[k][0]}" dy="16" style="fill:var(--coral);font-size:12px">blame ${g2(g)}</tspan>`:''}</text>`).join('');
-    const nm=['1 km','Rs 200'],tl=['pickup','offer'];
+    s+=E.map(([a,b,w,g],k)=>`<text x="${lab[k][0]}" y="${lab[k][1]}" text-anchor="middle" class="lb" style="paint-order:stroke;stroke:var(--card);stroke-width:5px">${g2(w)}${g!==null?`<tspan x="${lab[k][0]}" dy="16" style="fill:var(--coral);font-size:12px">grad ${g2(g)}</tspan>`:''}</text>`).join('');
+    const nm=['1 km','Rs 200'],tl=['distance','offer'];
     I.forEach(([cx,cy],i)=>s+=`<circle cx="${cx}" cy="${cy}" r="32" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="${cx}" y="${cy+5}" text-anchor="middle" class="lb">${x[i]}</text><text x="${cx}" y="${i?cy+52:cy-42}" text-anchor="middle" class="al">${tl[i]} (${nm[i]})</text>`);
-    H.forEach(([cx,cy],j)=>s+=`<circle cx="${cx}" cy="${cy}" r="32" fill="var(--bt)" stroke="var(--blue)" stroke-width="2.5"/><text x="${cx}" y="${cy+5}" text-anchor="middle" class="lb">${showV?g2(c.h[j]):'?'}</text><text x="${cx}" y="${j?cy+52:cy-42}" text-anchor="middle" class="al">helper ${j+1} · start ${g2(N.b1[j])}</text>`);
-    s+=`<circle cx="${O[0]}" cy="${O[1]}" r="40" fill="var(--yt)" stroke="var(--yellow)" stroke-width="3"/><text x="${O[0]}" y="${O[1]+6}" text-anchor="middle" class="lb" style="fill:var(--amber)">${showV?pc(c.p):'?'}</text><text x="${O[0]}" y="${O[1]+58}" text-anchor="middle" class="al">chance of yes</text><text x="${O[0]}" y="${O[1]+75}" text-anchor="middle" class="al">start ${g2(N.b2)}</text>`;
+    H.forEach(([cx,cy],j)=>s+=`<circle cx="${cx}" cy="${cy}" r="32" fill="var(--bt)" stroke="var(--blue)" stroke-width="2.5"/><text x="${cx}" y="${cy+5}" text-anchor="middle" class="lb">${showV?g2(c.h[j]):'?'}</text><text x="${cx}" y="${j?cy+52:cy-42}" text-anchor="middle" class="al">hidden ${j+1} · bias ${g2(N.b1[j])}</text>`);
+    s+=`<circle cx="${O[0]}" cy="${O[1]}" r="40" fill="var(--yt)" stroke="var(--yellow)" stroke-width="3"/><text x="${O[0]}" y="${O[1]+6}" text-anchor="middle" class="lb" style="fill:var(--amber)">${showV?pc(c.p):'?'}</text><text x="${O[0]}" y="${O[1]+58}" text-anchor="middle" class="al">P(accept)</text><text x="${O[0]}" y="${O[1]+75}" text-anchor="middle" class="al">bias ${g2(N.b2)}</text>`;
     $('kSvg').innerHTML=s;
+    $('kDir').className='kdir '+dir;
+    $('kDir').innerHTML=ph===1?'<b>→ Forward pass</b> Inputs propagate left to right to produce a prediction.':ph===2?'<b>Error</b> The prediction is compared with the target.':ph===3?'<b>← Backpropagation</b> The error propagates right to left to compute each gradient.':ph===4?'<b>Update</b> Each parameter moves against its gradient.':'<b>Ready</b> Press “1 · Forward pass” to begin.';
     $('kCalc').innerHTML=calc();
     $('kP').textContent=showV||n?pc(c.p):'?';$('kN').textContent=n;
     const nextI=ph===4?0:ph;
     ['kF','kC','kB','kU'].forEach((id,i)=>{const b=$(id);b.disabled=i!==nextI;b.classList.toggle('pri',i===nextI)});
-    const Gf=frame($('kHist'),{x:[0,Math.max(5,hist.length-1)],y:[0,1],ratio:.3,yt:[0,.5,1],xt:[0,Math.max(5,hist.length-1)],xl:'steps',yl:'chance of yes',ytf:v=>f(v*100,0)+'%'});
+    const Gf=frame($('kHist'),{x:[0,Math.max(5,hist.length-1)],y:[0,1],ratio:.3,yt:[0,.5,1],xt:[0,Math.max(5,hist.length-1)],xl:'training steps',yl:'P(accept)',ytf:v=>f(v*100,0)+'%'});
     $('kHist').innerHTML=Gf.s+`<line x1="${Gf.m.l}" x2="${Gf.W-Gf.m.r}" y1="${Gf.Y(1)}" y2="${Gf.Y(1)}" stroke="var(--green)" stroke-dasharray="4 4"/>`+poly(hist.map((v,i)=>[Gf.X(i),Gf.Y(v)]),'cb')+hist.map((v,i)=>`<circle cx="${Gf.X(i)}" cy="${Gf.Y(v)}" r="3.5" fill="var(--blue)"/>`).join('');
   }
   const act={F:()=>{fw();if(ph===4)hist.push(N.c.p);G=null;ph=1},C:()=>{G={d2:N.c.p-y};ph=2},B:()=>{bp();ph=3},U:()=>{up();ph=4}};
@@ -1168,12 +1229,12 @@ function ridesChart(svg,m,c,o={}){
     s+=TS.map(([x,y])=>`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="7" fill="var(--card)" stroke="var(--amber)" stroke-width="2.5"/>`).join('');
     $('prSvg').innerHTML=s;
     const a=miss(fn,LR),t=miss(fn,TS);
-    $('prCalc').innerHTML=eqn(chip(rs(a,1),'average error, receipts it learned',a<.5?'g':'b'),chip(rs(t,1),'average error, hidden test receipts',t>5?'r':'g'));
-    $('prMsg').textContent=fit==='line'?'A small error on both. It learned the rule, so it also works on rides it has never seen.':'No error at all on the receipts it learned from, but a big error on the hidden ones. It memorised the receipts instead of learning the rule. This is overfitting.';
+    $('prCalc').innerHTML=eqn(chip(rs(a,1),'mean absolute error: training',a<.5?'g':'b'),chip(rs(t,1),'mean absolute error: test',t>5?'r':'g'));
+    $('prMsg').textContent=fit==='line'?'Low error on both sets: the model has learned the underlying rule and generalises to unseen data.':'Zero training error but a large test error: the model has fitted the noise in the training data rather than the underlying rule. This is overfitting.';
     $('prMsg').className='msg '+(fit==='line'?'good':'bad');
     const k=Math.ceil(1000/batch);
-    $('prBatch').innerHTML=eqn(chip('1,000','old rides'),op('÷'),chip(batch,'per group'),op('='),chip(k,'nudges per round','b'))+eqn(chip(k,'nudges per round'),op('×'),chip(ep,'rounds'),op('='),chip((k*ep).toLocaleString('en'),'nudges in total','b big'))+
-      `<div class="fare">${Array.from({length:k},(_,i)=>`<div class="seg ${i%2?'y2':'y1'}" style="width:${100/k}%;border-right-width:${k>60?0:2}px"></div>`).join('')}</div><p class="small soft">The bar is the 1,000 rides, cut into groups. Each group gives one nudge.</p>`;
+    $('prBatch').innerHTML=eqn(chip('1,000','examples'),op('÷'),chip(batch,'batch size'),op('='),chip(k,'updates per epoch','b'))+eqn(chip(k,'updates per epoch'),op('×'),chip(ep,'epochs'),op('='),chip((k*ep).toLocaleString('en'),'total updates','b big'))+
+      `<div class="fare">${Array.from({length:k},(_,i)=>`<div class="seg ${i%2?'y2':'y1'}" style="width:${100/k}%;border-right-width:${k>60?0:2}px"></div>`).join('')}</div><p class="small soft">The bar represents the 1,000 examples divided into batches. Each batch produces one parameter update.</p>`;
   }
   group('fit',v=>{fit=v;draw()});group('batch',v=>{batch=+v;draw()});
   slider('prEp',v=>v,v=>{ep=v;draw()}).u();
@@ -1183,31 +1244,31 @@ function ridesChart(svg,m,c,o={}){
 /* ---------- 16 architecture ---------- */
 {
   const A=[
-    {name:'Dense network',term:'MLP',best:'Tables of numbers',ex:'Price a ride from km, rush hour and rain.',
-     flow:[['Input','km, rush, rain'],['Dense','neurons + bend','d'],['Dense','neurons + bend','d'],['Dense(1)','the fare','o']],
-     how:'Every neuron looks at every number from the layer before. This is the network you built on pages 7 to 14.',famous:'Used almost everywhere, often as the last few layers of the other designs.',keras:'Dense',page:'layers'},
-    {name:'Convolutional network',term:'CNN',best:'Pictures',ex:'Look at a photo of a car: is it a taxi?',
-     flow:[['Photo','pixels'],['Sliding windows','find edges','d'],['Shrink','keep the strongest','s'],['Sliding windows','find shapes: wheels, roof sign','d'],['Shrink','','s'],['Dense','','d'],['Answer','taxi or not','o']],
-     how:'Small windows slide over the picture. The first layers find edges, the later ones combine edges into bigger shapes. Shrinking keeps the strongest signals and makes the picture smaller to work with.',famous:'ResNet, VGG, MobileNet (small enough for phones)',keras:'Conv2D, MaxPooling2D',page:'shapes'},
-    {name:'Recurrent network',term:'RNN / LSTM',best:'Things in order: time series, sensor readings',ex:'Read the traffic minute by minute and guess how late the ride will be.',
-     flow:[['Traffic','minute 1, 2, 3 …'],['Memory layer','updated every minute','d'],['Dense','','d'],['Answer','minutes late','o']],
-     how:'It reads one step at a time and carries a memory forward. An LSTM is an RNN with a better memory: it can choose what to keep and what to forget.',famous:'LSTM, GRU',keras:'LSTM, GRU',page:'shapes'},
-    {name:'Transformer',term:'Transformer',best:'Text, and more and more of everything else',ex:'Read a rider’s message (“airport, terminal 2, gate 5”) and find the pickup spot.',
-     flow:[['Words','the message'],['Attention','which words matter?','d'],['Dense','','d'],['Attention','','d'],['Dense','','d'],['Answer','pickup spot','o']],
-     how:'Every word looks at every other word at the same time and decides how much attention each one deserves. This is the design behind chat assistants.',famous:'BERT, GPT, and the chat assistants built on them',keras:'MultiHeadAttention',page:'shapes'},
-    {name:'U-Net',term:'U-Net',best:'Maps: an answer for every pixel',ex:'Mark every road pixel in an aerial photo of the city, to plan taxi routes.',
-     flow:[['Photo','pixels'],['Shrink','what is in it?','s'],['Shrink','','s'],['Grow back','where is it?','d'],['Grow back','','d'],['Map','road or not, every pixel','o']],
-     how:'It shrinks the picture to understand what is in it, then grows it back to full size so every pixel gets its own answer. Drawn out, the path looks like a U.',famous:'U-Net, DeepLab',keras:'Conv2D, Conv2DTranspose',page:'notebooks'}];
+    {name:'Multilayer perceptron',term:'MLP',best:'Tabular data',ex:'Predict a fare from distance, rush hour and rain.',
+     flow:[['Input','distance, rush hour, rain'],['Dense','neurons + ReLU','d'],['Dense','neurons + ReLU','d'],['Dense(1)','fare','o']],
+     how:'Every neuron is connected to every output of the previous layer. This is the network type used on pages 7 to 14.',famous:'Used in most architectures, typically as the final layers.',keras:'Dense',page:'layers'},
+    {name:'Convolutional neural network',term:'CNN',best:'Images',ex:'Classify a photo of a car as taxi or not taxi.',
+     flow:[['Image','pixels'],['Convolution','edge detection','d'],['Pooling','downsampling','s'],['Convolution','shape detection','d'],['Pooling','downsampling','s'],['Dense','','d'],['Output','taxi / not taxi','o']],
+     how:'Small filters slide across the image. Early layers detect edges, and deeper layers combine them into larger shapes. Pooling reduces the spatial size while keeping the strongest responses.',famous:'ResNet, VGG, MobileNet (designed for mobile devices)',keras:'Conv2D, MaxPooling2D',page:'shapes'},
+    {name:'Recurrent neural network',term:'RNN / LSTM',best:'Sequences and time series',ex:'Predict ride delay from minute-by-minute traffic levels.',
+     flow:[['Input sequence','traffic, minute 1, 2, 3 …'],['Recurrent layer','hidden state updated each step','d'],['Dense','','d'],['Output','predicted delay','o']],
+     how:'The input is processed one step at a time, and a hidden state carries information forward. An LSTM adds gates that control what the state retains and what it discards, which helps with long sequences.',famous:'LSTM, GRU',keras:'LSTM, GRU',page:'shapes'},
+    {name:'Transformer',term:'Transformer',best:'Text, and increasingly images and other data',ex:'Extract the pickup location from a rider’s message (“airport, terminal 2, gate 5”).',
+     flow:[['Tokens','the message'],['Self-attention','relevance between words','d'],['Feed-forward','','d'],['Self-attention','','d'],['Feed-forward','','d'],['Output','pickup location','o']],
+     how:'Self-attention lets every token weigh every other token in parallel, so relationships across the whole input are captured directly. Large language models are based on this architecture.',famous:'BERT, GPT and other large language models',keras:'MultiHeadAttention',page:'shapes'},
+    {name:'U-Net',term:'U-Net',best:'Segmentation: one prediction per pixel',ex:'Label every road pixel in an aerial image of the city for route planning.',
+     flow:[['Image','pixels'],['Encoder','downsampling: what','s'],['Encoder','','s'],['Decoder','upsampling: where','d'],['Decoder','','d'],['Output map','road / not road per pixel','o']],
+     how:'An encoder reduces the image to capture what it contains; a decoder restores the full resolution so every pixel receives a label. Skip connections between matching levels preserve spatial detail. The diagram of this path forms a U.',famous:'U-Net, DeepLab',keras:'Conv2D, Conv2DTranspose',page:'notebooks'}];
   const pn=id=>PG.findIndex(p=>p[0]===id);
   function draw(i){
     const a=A[i];
     $('arInfo').innerHTML=`<h3 style="margin:14px 0 4px">${a.name} <b class="term">${a.term}</b></h3>
       <table class="arfacts"><tbody>
-      <tr><td>Best for</td><td>${a.best}</td></tr>
+      <tr><td>Suited to</td><td>${a.best}</td></tr>
       <tr><td>Taxi example</td><td>${a.ex}</td></tr>
-      <tr><td>Famous ones</td><td>${a.famous}</td></tr>
+      <tr><td>Well-known models</td><td>${a.famous}</td></tr>
       <tr><td>Keras layers</td><td><code>${a.keras}</code></td></tr>
-      <tr><td>See it</td><td><a href="#${a.page}">${pn(a.page)} · ${PG[pn(a.page)][1]}</a></td></tr></tbody></table>`;
+      <tr><td>See also</td><td><a href="#${a.page}">${pn(a.page)} · ${PG[pn(a.page)][1]}</a></td></tr></tbody></table>`;
     $('arFlow').innerHTML=a.flow.map(([t,s,c],k)=>(k?'<span>↓</span>':'')+`<div class="${c||''}"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`).join('');
     $('arHow').textContent=a.how;
   }
@@ -1222,26 +1283,73 @@ function ridesChart(svg,m,c,o={}){
   let pos=-1;
   function drawS(){
     const r=Math.floor(Math.max(pos,0)/5),c=Math.max(pos,0)%5,cs=26,ox=10,oy=30,fx=218,fy=82,gx=350,gy=30,gs=30;
-    let s=`<text x="${ox}" y="18" class="al">picture (1 = ink)</text><text x="${fx}" y="${fy-12}" class="al">window</text><text x="${gx}" y="18" class="al">what it writes down</text>`;
+    let s=`<text x="${ox}" y="18" class="al">input image (1 = ink)</text><text x="${fx}" y="${fy-12}" class="al">filter</text><text x="${gx}" y="18" class="al">feature map</text>`;
     IMG.forEach((row,i)=>row.forEach((v,j)=>s+=`<rect x="${ox+j*cs}" y="${oy+i*cs}" width="${cs}" height="${cs}" fill="${v?'var(--ink)':'var(--card)'}" stroke="var(--line)"/>`));
     if(pos>=0)s+=`<rect x="${ox+c*cs}" y="${oy+r*cs}" width="${3*cs}" height="${3*cs}" fill="var(--yellow)" fill-opacity=".25" stroke="var(--amber)" stroke-width="3"/>`;
     K.forEach((row,i)=>row.forEach((v,j)=>s+=`<rect x="${fx+j*cs}" y="${fy+i*cs}" width="${cs}" height="${cs}" fill="${v>0?'var(--bt)':v<0?'var(--ct)':'var(--card2)'}" stroke="var(--line)"/><text x="${fx+j*cs+cs/2}" y="${fy+i*cs+17}" text-anchor="middle" class="tk" style="fill:var(--ink);font-weight:700">${f(v,0)}</text>`));
     for(let i=0;i<5;i++)for(let j=0;j<5;j++){const k=i*5+j,done=k<=pos,v=conv(i,j);
       s+=`<rect x="${gx+j*gs}" y="${gy+i*gs}" width="${gs}" height="${gs}" fill="${done?(v>0?'var(--blue)':v<0?'var(--coral)':'var(--card)'):'var(--card2)'}" fill-opacity="${done&&v?Math.abs(v)/3*.8+.2:1}" stroke="${k===pos?'var(--amber)':'var(--line)'}" stroke-width="${k===pos?3:1}"/>`+(done?`<text x="${gx+j*gs+gs/2}" y="${gy+i*gs+19}" text-anchor="middle" class="tk" style="fill:var(--ink);font-weight:700">${f(v,0)}</text>`:'');}
     $('shSvg').innerHTML=s;
-    if(pos<0){$('shCalc').innerHTML='<p class="soft small">Press “Move the window” to start at the top-left corner.</p>';return}
+    if(pos<0){$('shCalc').innerHTML='<p class="soft small">Press “Next position” to start at the top-left corner.</p>';return}
     const terms=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(K[i][j])terms.push([IMG[r+i][c+j],K[i][j]]);
-    $('shCalc').innerHTML=lbl('Pixel × window number, for each square, then add')+eqn(...terms.map(([p,k],i)=>(i?op('+'):'')+chip(`${p}×${f(k,0)}`)),op('='),chip(f(conv(r,c),0),conv(r,c)>0?'left edge found':conv(r,c)<0?'right edge found':'nothing here',conv(r,c)>0?'b':conv(r,c)<0?'r':''))+
-      `<p class="small soft">In a real CNN the computer learns the window numbers itself, and uses dozens of windows, each looking for something different.</p>`;
+    $('shCalc').innerHTML=lbl('Element-wise product of pixels and filter weights, summed')+eqn(...terms.map(([p,k],i)=>(i?op('+'):'')+chip(`${p}×${f(k,0)}`)),op('='),chip(f(conv(r,c),0),conv(r,c)>0?'left edge':conv(r,c)<0?'right edge':'no edge',conv(r,c)>0?'b':conv(r,c)<0?'r':''))+
+      `<p class="small soft">In a trained CNN the filter weights are learned, and each layer uses many filters, each detecting a different feature.</p>`;
   }
   $('shStep').onclick=()=>{pos=pos>=24?0:pos+1;drawS()};$('shAll').onclick=()=>{pos=24;drawS()};$('shReset').onclick=()=>{pos=-1;drawS()};
+  /* pooling demo: one 4x4 feature map, four pooling types */
+  {
+    const FM=[[0,3,1,0],[2,9,0,3],[0,3,4,6],[1,0,2,8]],TINT=['var(--yt)','#E6ECFA','#FBE3DC','#E3F1E7'];
+    let mode='max';
+    const win=(r,c)=>(r<2?0:2)+(c<2?0:1);
+    const cell=(v,bg,strong)=>`<div style="width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:${bg};font-weight:${strong?800:500};${strong?'outline:2px solid var(--ink);':''}font-size:17px">${v}</div>`;
+    const grid=(rows,cols,fn)=>`<div style="display:grid;grid-template-columns:repeat(${cols},46px);gap:4px">${Array.from({length:rows*cols},(_,i)=>fn(Math.floor(i/cols),i%cols)).join('')}</div>`;
+    const fmt=v=>Number.isInteger(v)?String(v):v.toFixed(1);
+    function drawP(){
+      const all=FM.flat(),glob=mode==='gavg'||mode==='gmax';
+      const W=[0,1,2,3].map(w=>FM.flatMap((row,r)=>row.filter((_,c)=>win(r,c)===w)));
+      const red=a=>mode==='max'||mode==='gmax'?Math.max(...a):a.reduce((x,y)=>x+y,0)/a.length;
+      const isMax=(r,c)=>mode==='max'?FM[r][c]===Math.max(...W[win(r,c)]):mode==='gmax'?FM[r][c]===Math.max(...all):false;
+      const left=grid(4,4,(r,c)=>cell(FM[r][c],glob?'var(--card2)':TINT[win(r,c)],isMax(r,c)));
+      const right=glob?grid(1,1,()=>cell(fmt(red(all)),'var(--yt)',true)):grid(2,2,(r,c)=>cell(fmt(red(W[r*2+c])),TINT[r*2+c],true));
+      const how={max:'Each coloured 2 × 2 window keeps its largest value (outlined).',avg:'Each coloured 2 × 2 window is replaced by its mean.',
+        gavg:`The whole map is averaged: ${all.reduce((x,y)=>x+y,0)} ÷ 16 = ${fmt(red(all))}.`,gmax:'The whole map is reduced to its single largest value.'}[mode];
+      $('poolView').innerHTML=`<div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:14px 0 6px">
+        <div><p class="lbl" style="margin:0 0 6px">Feature map 4 × 4 (from a convolution)</p>${left}</div>
+        <div style="font-size:26px;color:var(--soft)">→</div>
+        <div><p class="lbl" style="margin:0 0 6px">After pooling: ${glob?'1 value':'2 × 2'}</p>${right}</div></div>
+        <p class="small soft" style="margin:4px 0 10px">${how}</p>`;
+    }
+    group('pool',v=>{mode=v;drawP()});drawP();
+  }
+  /* dropout demo */
+  {
+    let drop=[1,4,5,6],pred=false,step=1;
+    function drawD(){
+      const IN=[50,100,150].map(y=>[50,y]),H=Array.from({length:8},(_,i)=>[260,20+i*22.8]),O=[470,100];
+      let s='';
+      H.forEach((h,i)=>{const off=!pred&&drop.includes(i);
+        IN.forEach(a=>s+=`<line x1="${a[0]+16}" y1="${a[1]}" x2="${h[0]-10}" y2="${h[1]}" stroke="${off?'var(--line)':'#B3BAC5'}" stroke-width="1.5"/>`);
+        s+=`<line x1="${h[0]+10}" y1="${h[1]}" x2="${O[0]-22}" y2="${O[1]}" stroke="${off?'var(--line)':'var(--blue)'}" stroke-width="${off?1.5:2.5}"${off?' stroke-dasharray="4 4"':''}/>`;});
+      IN.forEach((a,i)=>s+=`<circle cx="${a[0]}" cy="${a[1]}" r="16" fill="var(--card2)" stroke="var(--soft)" stroke-width="2"/><text x="${a[0]-24}" y="${a[1]+5}" text-anchor="end" class="al">${['distance','rush hour','rain'][i]}</text>`);
+      H.forEach((h,i)=>{const off=!pred&&drop.includes(i);
+        s+=`<circle cx="${h[0]}" cy="${h[1]}" r="9" fill="${off?'var(--card2)':'#E6ECFA'}" stroke="${off?'var(--soft)':'var(--blue)'}" stroke-width="2"/>`+(off?`<path d="M${h[0]-6},${h[1]-6} L${h[0]+6},${h[1]+6} M${h[0]+6},${h[1]-6} L${h[0]-6},${h[1]+6}" stroke="var(--coral)" stroke-width="2.5"/>`:'');});
+      s+=`<text x="260" y="211" text-anchor="middle" class="al">hidden layer + dropout</text><circle cx="${O[0]}" cy="${O[1]}" r="22" fill="var(--yt)" stroke="var(--yellow)" stroke-width="2.5"/><text x="${O[0]}" y="${O[1]+44}" text-anchor="middle" class="al">fare</text>`;
+      $('doSvg').innerHTML=s;
+      $('doMsg').className='msg'+(pred?' good':'');
+      $('doMsg').innerHTML=pred?'Prediction: dropout is off. All 8 neurons contribute to the fare.'
+        :`Training step ${step}: neurons ${drop.map(i=>i+1).join(', ')} are dropped (output set to 0). The other 4 must predict the fare on their own, and their outputs are multiplied by 2.`;
+    }
+    $('doStep').onclick=()=>{if(!pred)step++;pred=false;const ids=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}drop=ids.slice(0,4).sort((a,b)=>a-b);drawD()};
+    $('doPred').onclick=()=>{pred=true;drawD()};
+    drawD();
+  }
   const TR=[2,3,8,9,9,4,2];let t=0,mem=[0];
   function drawR(){
     const now=t?TR[t-1]:null,m=mem[t];
     let h=`<div class="eqn">${TR.map((v,i)=>chip(v,'min '+(i+1),i<t?(i===t-1?'y':'b'):'')).join('')}</div>`;
-    h+=`<div class="brow"><span>Memory: how bad the traffic is</span><div class="track"><div class="bar bl" style="width:${m*10}%"></div></div><b>${f(m,1)}</b></div>`;
-    h+=t?lbl('Update the memory: half the old memory + half this minute')+eqn(chip('0.5'),op('×'),chip(f(mem[t-1],1),'old memory','b'),op('+'),chip('0.5'),op('×'),chip(now,'minute '+t,'y'),op('='),chip(f(m,1),'new memory','b')):'<p class="soft small">The memory starts at 0.</p>';
-    if(t===TR.length)h+='<p class="msg good">Done. The memory remembers the jam in the middle, even though the last minutes were quiet.</p>';
+    h+=`<div class="brow"><span>Hidden state</span><div class="track"><div class="bar bl" style="width:${m*10}%"></div></div><b>${f(m,1)}</b></div>`;
+    h+=t?lbl('Update: h = 0.5 × previous h + 0.5 × current input')+eqn(chip('0.5'),op('×'),chip(f(mem[t-1],1),'previous state','b'),op('+'),chip('0.5'),op('×'),chip(now,'input, minute '+t,'y'),op('='),chip(f(m,1),'new state','b')):'<p class="soft small">The hidden state is initialised to 0.</p>';
+    if(t===TR.length)h+='<p class="msg good">Sequence complete. The hidden state still reflects the congestion mid-sequence, although the final minutes were light.</p>';
     $('rnView').innerHTML=h;
   }
   $('rnStep').onclick=()=>{if(t<TR.length){t++;mem[t]=.5*mem[t-1]+.5*TR[t-1]}drawR()};$('rnReset').onclick=()=>{t=0;mem=[0];drawR()};
@@ -1252,18 +1360,18 @@ function ridesChart(svg,m,c,o={}){
 
 /* ---------- 16 hardware ---------- */
 {
-  const IM=[10000,50000,100000,500000,1000000],CH=[['Laptop CPU',0.2e12,'about 0.2 trillion sums a second'],['Free Colab GPU (T4)',8e12,'about 8 trillion sums a second'],['Data-centre GPU (A100)',19.5e12,'about 20 trillion sums a second']];
+  const IM=[10000,50000,100000,500000,1000000],CH=[['Laptop CPU',0.2e12,'≈ 0.2 TFLOPS'],['Free Colab GPU (T4)',8e12,'≈ 8 TFLOPS'],['Data-centre GPU (A100)',19.5e12,'≈ 19.5 TFLOPS (FP32)']];
   let im=100000,ep=10;
   const dur=sec=>sec<60?f(sec,0)+' seconds':sec<3600?f(sec/60,0)+' minutes':sec<86400*2?f(sec/3600,1)+' hours':f(sec/86400,1)+' days';
   function draw(){
     const tot=im*ep*12e9;
-    $('hwCalc').innerHTML=eqn(chip(im.toLocaleString('en'),'photos'),op('×'),chip(ep,'rounds'),op('×'),chip('12 billion','sums per photo'),op('='),chip(Math.round(tot/1e12).toLocaleString('en')+' trillion','sums in total','b big'));
+    $('hwCalc').innerHTML=eqn(chip(im.toLocaleString('en'),'images'),op('×'),chip(ep,'epochs'),op('×'),chip('12 billion','operations per image'),op('='),chip(Math.round(tot/1e12).toLocaleString('en')+' trillion','total operations','b big'));
     const T=CH.map(c=>tot/c[1]),mx=T[0];
     $('hwRace').innerHTML=CH.map((c,i)=>`<p class="lbl">${c[0]} · <span style="font-weight:400">${c[2]}</span></p><div class="brow" style="grid-template-columns:minmax(0,1fr) 9em"><div class="track"><div class="bar ${i?'bl':''}" style="width:${Math.max(1,T[i]/mx*100)}%;${i?'':'background:var(--soft)'}"></div></div><b>${dur(T[i])}</b></div>`).join('')+
-      `<p class="msg good">The T4 GPU is about ${f(CH[1][1]/CH[0][1],0)} times faster than the laptop.</p>`;
+      `<p class="msg good">The T4 GPU is about ${f(CH[1][1]/CH[0][1],0)} times faster than the laptop CPU.</p>`;
   }
-  const M=[['ResNet-50 (pictures)',25.6e6],['BERT-base (text)',110e6],['A 7-billion-number chat model',7e9],['A 70-billion-number chat model',70e9]];
-  const gb=v=>v<1?f(v,2)+' GB':v<10?f(v,1)+' GB':f(v,0)+' GB',ok=(need,have)=>need<=have?'<b style="color:var(--green)">✓ fits</b>':`<b style="color:var(--coral)">✗ needs ${Math.ceil(need/have)} or more</b>`;
+  const M=[['ResNet-50 (pictures)',25.6e6],['BERT-base (text)',110e6],['7B-parameter language model',7e9],['70B-parameter language model',70e9]];
+  const gb=v=>v<1?f(v,2)+' GB':v<10?f(v,1)+' GB':f(v,0)+' GB',ok=(need,have)=>need<=have?'<b style="color:var(--green)">✓ fits</b>':`<b style="color:var(--coral)">✗ needs ≥ ${Math.ceil(need/have)} GPUs</b>`;
   $('hwTab').innerHTML=M.map(([n,p])=>{const use=p*4/1e9,tr=p*16/1e9;return `<tr><td>${n}</td><td>${p>=1e9?f(p/1e9,0)+' billion':f(p/1e6,1)+' million'}</td><td>${gb(use)}</td><td>${gb(tr)}</td><td>${ok(tr,16)}</td><td>${ok(tr,80)}</td></tr>`}).join('');
   slider('hwImg',v=>IM[v].toLocaleString('en'),v=>{im=IM[v];draw()}).u();slider('hwEp',v=>v,v=>{ep=v;draw()}).u();
   draws.hardware=draw;
@@ -1271,14 +1379,14 @@ function ridesChart(svg,m,c,o={}){
 
 /* ---------- 17 libraries ---------- */
 {
-  const L=[['NumPy','Fast grids of numbers. Every picture, table and set of weights is a NumPy array underneath.','All notebooks'],
-    ['pandas','Tables, like a spreadsheet in code. Load data, clean it and look at it.','Notebooks 02, 05'],
-    ['Matplotlib','Charts and pictures: plot the data, the wrongness going down, and the predictions.','All notebooks'],
-    ['scikit-learn','Traditional ML in one line: straight rules, random forests, plus tools to split and scale data.','Traditional ML · Notebooks 01, 02'],
-    ['TensorFlow + Keras','Deep learning. You describe the layers, and it does the guessing, nudging and blame-sharing for you. Our notebooks use Keras.','Lab pages 4–18 · All notebooks'],
-    ['PyTorch','The other big deep learning library, very popular in research. Same ideas, slightly different way of writing them.','Good to know'],
-    ['Jupyter / Google Colab','Notebooks: code, text and charts on one page. Colab runs them in your browser, with a free GPU.','Lab page 18 · All notebooks'],
-    ['Hugging Face · TorchGeo','Ready-made, already-trained models you can download and reuse, including models for satellite images.','Notebook 04']];
+  const L=[['NumPy','Efficient numerical arrays. Images, tables and model weights are all stored as NumPy arrays.','All notebooks'],
+    ['pandas','Tabular data handling: loading, cleaning and exploring datasets.','Loading tables of data'],
+    ['Matplotlib','Plotting: data exploration, training curves and predictions.','All notebooks'],
+    ['scikit-learn','Traditional machine learning (linear models, random forests) plus tools for splitting and scaling data.','Traditional ML · built-in datasets'],
+    ['TensorFlow + Keras','Deep learning framework. The layers are defined, and the library performs the forward pass, backpropagation and updates. Used in these notebooks.','Lab pages 4–18 · All notebooks'],
+    ['PyTorch','The other widely used deep learning framework, especially in research. Same concepts, different syntax.','For reference'],
+    ['Jupyter / Google Colab','Interactive notebooks combining code, text and output. Colab runs in the browser and provides a free GPU.','Lab page 18 · All notebooks'],
+    ['Hugging Face · TorchGeo','Repositories of pre-trained models for reuse, including models for satellite imagery.','Lab page 16 · transfer learning']];
   $('libCards').innerHTML=L.map(([n,d,u])=>`<div class="card"><h3>${n}</h3><p>${d}</p><span class="tag">${u}</span></div>`).join('');
 }
 
@@ -1288,37 +1396,40 @@ function ridesChart(svg,m,c,o={}){
   const pn=id=>PG.findIndex(p=>p[0]===id);
   const R=(rows)=>rows.map(([c,cm,id])=>`<div class="cl"><code>${esc(c)}${cm?`<em>  # ${esc(cm)}</em>`:''}</code>${id?`<a href="#${id}">page ${pn(id)} →</a>`:'<span></span>'}</div>`).join('');
   $('cdA').innerHTML=R([['import numpy as np','',''],['from sklearn.linear_model import LinearRegression','',''],
-    ['km   = np.array([[1], [2], [3], [4], [5]])','the five receipts','ml'],['fare = np.array([30, 40, 50, 60, 70])','','ml'],
-    ['model = LinearRegression().fit(km, fare)','find the two numbers','ml'],['print(model.coef_, model.intercept_)','[10.] 20.0  → per km, to get in','ml'],
-    ['print(model.predict([[8]]))','[100.]  → price a new 8 km ride','ml']]);
+    ['km   = np.array([[1], [2], [3], [4], [5]])','training inputs: distance','ml'],['fare = np.array([30, 40, 50, 60, 70])','','ml'],
+    ['model = LinearRegression().fit(km, fare)','fit the parameters','ml'],['print(model.coef_, model.intercept_)','[10.] 20.0  → rate per km, base fare','ml'],
+    ['print(model.predict([[8]]))','[100.]  → prediction for 8 km','ml']]);
   $('cdB').innerHTML=R([['import keras','',''],['from keras import layers','',''],['model = keras.Sequential([','',''],
-    ['    keras.Input(shape=(3,)),','inputs: km, rush hour, rain','deep'],
-    ['    layers.Dense(16, activation="relu"),','16 neurons, each with a bend','bend'],
-    ['    layers.Dense(16, activation="relu"),','a second hidden layer','layers'],
-    ['    layers.Dense(1),','one output: the fare','neuron'],['])','',''],
-    ['model.compile(optimizer=keras.optimizers.SGD(learning_rate=0.01),','step size','valley'],
-    ['              loss="mse")','mean squared error: average of error × error','wrong'],
-    ['model.fit(X_train, y_train, epochs=50, batch_size=32,','rounds and small groups','practice'],
-    ['          validation_data=(X_test, y_test))','check on hidden test rides','practice'],
-    ['model.predict(X_new)','price new rides','byhand']]);
-  $('cdC').innerHTML=R([['layers.Dense(1, activation="sigmoid")','yes/no: a logit, squeezed into a chance','squeeze'],
-    ['loss="binary_crossentropy"','wrongness for yes/no answers','squeeze'],
-    ['layers.Dense(3, activation="softmax")','bike, car or van: one logit each → chances','choices'],
-    ['loss="sparse_categorical_crossentropy"','wrongness for picking one of many','choices'],
-    ['layers.Conv2D(16, 3, activation="relu")','16 sliding 3 × 3 windows for pictures','shapes'],
-    ['optimizer="adam"','a smarter nudge, the usual choice','valley']]);
+    ['    keras.Input(shape=(3,)),','3 input features','deep'],
+    ['    layers.Dense(16, activation="relu"),','hidden layer: 16 neurons, ReLU','bend'],
+    ['    layers.Dense(16, activation="relu"),','second hidden layer','layers'],
+    ['    layers.Dense(1),','output: fare (linear)','neuron'],['])','',''],
+    ['model.compile(optimizer=keras.optimizers.SGD(learning_rate=0.01),','optimizer and learning rate','valley'],
+    ['              loss="mse")','loss: mean squared error','wrong'],
+    ['model.fit(X_train, y_train, epochs=50, batch_size=32,','epochs and batch size','practice'],
+    ['          validation_data=(X_test, y_test))','evaluate on held-out data','practice'],
+    ['model.predict(X_new)','predict new rides','byhand']]);
+  $('cdC').innerHTML=R([['layers.Dense(1, activation="sigmoid")','binary: sigmoid output','squeeze'],
+    ['loss="binary_crossentropy"','loss for binary classification','squeeze'],
+    ['layers.Dense(3, activation="softmax")','multi-class: softmax over 3 classes','choices'],
+    ['loss="sparse_categorical_crossentropy"','loss for multi-class classification','choices'],
+    ['layers.Conv2D(16, 3, activation="relu")','convolution: 16 filters of 3 × 3','shapes'],
+    ['layers.MaxPooling2D(2)','max pooling: halves width and height','shapes'],
+    ['layers.Flatten()','feature maps → one vector for Dense','shapes'],
+    ['layers.Dropout(0.5)','drop 50% of outputs during training','practice'],
+    ['optimizer="adam"','adaptive optimizer, common default','valley']]);
 }
 
 /* ---------- 19 notebooks ---------- */
 {
   const pn=id=>PG.findIndex(p=>p[0]===id);
   const lk=ids=>ids.map(id=>`<a href="#${id}">${pn(id)} · ${PG[pn(id)][1]}</a>`).join('');
-  const N=[['01','Classification','Read handwritten digits','Recognise the digits 0 to 9 in small 8 × 8 scans, like the digits on forms or meter readings.','Try traditional ML first, then a small neural network. Look at its mistakes, and play with the step size.','Traditional ML: 96.1% correct · neural network: 98.1% correct','01_Classification_Handwritten_Digits.ipynb',['layers','choices','practice']],
-    ['02','Regression','Estimate forest biomass from satellite data','Predict how much forest (tonnes per hectare) stands on a field plot from satellite colour bands, then turn the model into a map.','Compare a straight rule, a random forest and a neural network, and avoid “peeking” at the test data.','Accuracy score (R²): straight rule 0.92 · random forest 0.97 · neural network 0.97. On small tables, deep learning isn’t always better.','02_Regression_Biomass_from_Satellite_Bands.ipynb',['wrong','byhand','practice']],
-    ['03','Image processing and CNNs','Recognise land cover in image patches','Sort small image patches into water, forest, cropland and urban.','Slide filters over a picture by hand, then compare a plain network with a CNN. Flip and rotate pictures to get more training data.','',"03_Image_Processing_and_CNNs.ipynb",['arch','shapes']],
-    ['04','Advanced applications','Map water, forecast greenness, reuse trained models','Find water in every pixel of a scene, forecast vegetation greenness over time, and learn from only 100 labelled pictures.','A U-Net for maps, an LSTM for time series, and transfer learning with a model that was already trained.','','04_Advanced_Applications.ipynb',['arch','shapes']],
-    ['05','HPC hardware','Measure your computer','See how fast your computer does big sums, which models fit in GPU memory, and how jobs are sent to a computing cluster.','Time big sums on CPU (and GPU on Colab), use a memory calculator, and read a cluster job script.','','05_HPC_Hardware_and_Benchmarking.ipynb',['hardware']]];
-  $('nbCards').innerHTML=N.map(([no,kind,title,prob,doo,res,file,pages])=>`<div class="card nb"><p class="kicker">Notebook ${no} · ${kind}</p><h3>${title}</h3><p><b>The problem:</b> ${prob}</p><p><b>What you do:</b> ${doo}</p>${res?`<p><b>Results:</b> ${res}</p>`:''}<p class="lbl">Lab pages it uses</p><div class="nblinks">${lk(pages)}</div><code class="file">${file}</code></div>`).join('');
+  const N=[['01','Multi-class classification','Handwritten digit recognition','Classify scanned handwritten digits (0–9), as found on forms or meter readings.','Train a multi-class network with a softmax output and analyse its misclassifications.','','01_Classification_Handwritten_Digits.ipynb',['layers','choices','ending','practice']],
+    ['02','Regression and binary classification','Diabetes progression and cancer diagnosis','Two clinical datasets. <b>Diabetes:</b> predict disease progression from patient measurements (regression). <b>Cancer:</b> classify a tumour as malignant or benign from cell measurements (binary classification).','Apply the same network to both tasks, changing only the output layer and loss.','','02_Regression_Diabetes_and_Classification_Cancer.ipynb',['wrong','ending','squeeze','practice']],
+    ['03','Image classification','Image classification: cats vs dogs and ten classes','Classify photos as cat or dog (binary), then classify small images into ten categories (multi-class).','Build CNNs and compare binary and multi-class output layers.','','03_Image_Classification_Cats_Dogs_and_Ten_Classes.ipynb',['arch','shapes','ending','choices']],
+    ['04','Text and time series','Text classification and sales forecasting','Assign text documents to categories, and forecast future sales from historical sales data.','Use sequence models that process words or time steps in order.','','04_Text_Classification_and_Sales_Forecasting.ipynb',['arch','shapes','ending']],
+    ['06','Optional · Satellite data','Satellite regression and segmentation','Estimate a continuous variable from satellite image bands, and classify every pixel of a scene.','Regression on spectral bands, and a segmentation network producing a per-pixel map.','','06_Optional_Satellite_Regression_and_Segmentation.ipynb',['wrong','arch','practice']]];
+  $('nbCards').innerHTML=N.map(([no,kind,title,prob,doo,res,file,pages])=>`<div class="card nb"><p class="kicker">Notebook ${no} · ${kind}</p><h3>${title}</h3><p><b>Problem:</b> ${prob}</p><p><b>Approach:</b> ${doo}</p>${res?`<p><b>Results:</b> ${res}</p>`:''}<p class="lbl">Related lab pages</p><div class="nblinks">${lk(pages)}</div><code class="file">${file}</code></div>`).join('');
 }
 
 let lastW=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w!==lastW){lastW=w;draws[cur]?.()}}).observe(document.querySelector('main'));
